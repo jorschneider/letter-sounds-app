@@ -1,0 +1,997 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Letter Sounds</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+    }
+
+    .toggle-btn, .record-mode-btn {
+      position: fixed;
+      top: 20px;
+      padding: 12px 20px;
+      border: none;
+      border-radius: 25px;
+      background: rgba(255,255,255,0.25);
+      color: white;
+      font-size: 18px;
+      font-weight: 600;
+      cursor: pointer;
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      box-shadow: 0 4px 15px rgba(0,0,0,0.2);
+      transition: transform 0.15s ease, background 0.15s ease;
+    }
+
+    .toggle-btn { right: 20px; }
+    .record-mode-btn { right: 120px; }
+
+    .toggle-btn:hover, .record-mode-btn:hover {
+      background: rgba(255,255,255,0.35);
+    }
+
+    .toggle-btn:active, .record-mode-btn:active {
+      transform: scale(0.95);
+    }
+
+    .record-mode-btn.recording {
+      background: #e74c3c;
+      animation: pulse-record 1s infinite;
+    }
+
+    @keyframes pulse-record {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(231, 76, 60, 0.7); }
+      50% { box-shadow: 0 0 0 15px rgba(231, 76, 60, 0); }
+    }
+
+    .record-modal {
+      display: none;
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background: rgba(0,0,0,0.8);
+      z-index: 1000;
+      justify-content: center;
+      align-items: center;
+    }
+
+    .record-modal.visible { display: flex; }
+
+    .record-panel {
+      background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%);
+      border-radius: 30px;
+      padding: 40px;
+      text-align: center;
+      max-width: 500px;
+      width: 90%;
+      color: white;
+    }
+
+    .record-panel h2 { margin-bottom: 10px; }
+    .record-panel .subtitle { opacity: 0.7; margin-bottom: 20px; }
+
+    .record-panel .current-word {
+      font-size: 48px;
+      font-weight: 800;
+      margin: 20px 0;
+    }
+
+    .record-panel .current-phrase {
+      font-size: 20px;
+      opacity: 0.9;
+      margin-bottom: 20px;
+    }
+
+    .record-panel .word-img {
+      width: 120px;
+      height: 120px;
+      border-radius: 16px;
+      margin-bottom: 20px;
+    }
+
+    .record-btn-large {
+      width: 100px;
+      height: 100px;
+      border-radius: 50%;
+      border: 4px solid white;
+      background: #e74c3c;
+      color: white;
+      font-size: 16px;
+      font-weight: 600;
+      cursor: pointer;
+      margin: 20px;
+      transition: all 0.2s;
+    }
+
+    .record-btn-large:hover { transform: scale(1.05); }
+    .record-btn-large.recording {
+      background: #c0392b;
+      animation: pulse-record 1s infinite;
+    }
+    .record-btn-large.recorded {
+      background: #27ae60;
+      border-color: #27ae60;
+    }
+
+    .nav-btns {
+      display: flex;
+      justify-content: center;
+      gap: 15px;
+      margin-top: 20px;
+    }
+
+    .nav-btn {
+      padding: 12px 25px;
+      border: none;
+      border-radius: 25px;
+      background: rgba(255,255,255,0.2);
+      color: white;
+      font-size: 16px;
+      cursor: pointer;
+    }
+
+    .nav-btn:hover { background: rgba(255,255,255,0.3); }
+    .nav-btn:disabled { opacity: 0.3; }
+
+    .close-btn {
+      position: absolute;
+      top: 20px;
+      right: 20px;
+      background: rgba(255,255,255,0.2);
+      border: none;
+      color: white;
+      font-size: 24px;
+      width: 40px;
+      height: 40px;
+      border-radius: 50%;
+      cursor: pointer;
+    }
+
+    .progress-text {
+      margin-top: 15px;
+      opacity: 0.7;
+      font-size: 14px;
+    }
+
+    .has-recording {
+      color: #27ae60;
+    }
+
+    .prompt {
+      color: rgba(255,255,255,0.8);
+      font-size: 28px;
+      margin-bottom: 40px;
+      text-align: center;
+      animation: pulse 2s ease-in-out infinite;
+    }
+
+    @keyframes pulse {
+      0%, 100% { opacity: 0.8; }
+      50% { opacity: 1; }
+    }
+
+    .letter-display {
+      width: 450px;
+      height: 450px;
+      border-radius: 50px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      font-size: 160px;
+      font-weight: 800;
+      color: white;
+      box-shadow: 0 15px 0 rgba(0,0,0,0.15), 0 25px 60px rgba(0,0,0,0.3);
+      opacity: 0;
+      transform: scale(0.5);
+      transition: opacity 0.15s ease, transform 0.15s ease, background 0.15s ease;
+    }
+
+    .letter-display.visible {
+      opacity: 1;
+      transform: scale(1);
+    }
+
+    .letter-display.pop {
+      animation: pop 0.5s ease;
+    }
+
+    @keyframes pop {
+      0% { transform: scale(1); }
+      20% { transform: scale(1.2) rotate(-8deg); }
+      40% { transform: scale(1.15) rotate(8deg); }
+      60% { transform: scale(1.1) rotate(-4deg); }
+      100% { transform: scale(1) rotate(0deg); }
+    }
+
+    .word-img {
+      width: 180px;
+      height: 180px;
+      border-radius: 20px;
+      object-fit: cover;
+      margin-top: 10px;
+      box-shadow: 0 8px 25px rgba(0,0,0,0.3);
+    }
+
+    .chinese-char {
+      font-size: 50px;
+      margin-top: 5px;
+    }
+
+    .letter-only {
+      font-size: 100px;
+      line-height: 1;
+    }
+
+    .word {
+      color: white;
+      font-size: 32px;
+      font-weight: 600;
+      margin-top: 25px;
+      text-align: center;
+      text-shadow: 2px 2px 8px rgba(0,0,0,0.3);
+      opacity: 0;
+      transition: opacity 0.15s ease;
+    }
+
+    .word.visible {
+      opacity: 1;
+    }
+
+    .pinyin {
+      font-size: 24px;
+      opacity: 0.9;
+    }
+
+    .particle {
+      position: fixed;
+      pointer-events: none;
+      font-size: 30px;
+      z-index: 1000;
+      animation: fly 0.8s ease-out forwards;
+    }
+
+    @keyframes fly {
+      0% { opacity: 1; transform: translate(0, 0) scale(1); }
+      100% { opacity: 0; transform: translate(var(--x), var(--y)) scale(0.5); }
+    }
+
+    /* Colors */
+    .bg-A { background: #FF6B6B; }
+    .bg-B { background: #4ECDC4; }
+    .bg-C { background: #45B7D1; }
+    .bg-D { background: #96CEB4; }
+    .bg-E { background: #FFEAA7; color: #333; }
+    .bg-F { background: #DDA0DD; }
+    .bg-G { background: #98D8C8; }
+    .bg-H { background: #F7DC6F; color: #333; }
+    .bg-I { background: #BB8FCE; }
+    .bg-J { background: #85C1E9; }
+    .bg-K { background: #F8B500; color: #333; }
+    .bg-L { background: #00CED1; }
+    .bg-M { background: #FF7F50; }
+    .bg-N { background: #9370DB; }
+    .bg-O { background: #20B2AA; }
+    .bg-P { background: #FF69B4; }
+    .bg-Q { background: #8FBC8F; }
+    .bg-R { background: #FF6347; }
+    .bg-S { background: #48D1CC; }
+    .bg-T { background: #9966CC; }
+    .bg-U { background: #F4A460; }
+    .bg-V { background: #00BFFF; }
+    .bg-W { background: #32CD32; }
+    .bg-X { background: #FF4500; }
+    .bg-Y { background: #FFD700; color: #333; }
+    .bg-Z { background: #1E90FF; }
+  </style>
+</head>
+<body>
+  <button class="toggle-btn" id="toggleLang">中文</button>
+  <button class="record-mode-btn" id="recordModeBtn">🎙️ Record</button>
+  <div class="prompt" id="prompt">Press any key!</div>
+  <div class="letter-display" id="letter"></div>
+  <div class="word" id="word"></div>
+
+  <!-- Recording Modal -->
+  <div class="record-modal" id="recordModal">
+    <button class="close-btn" id="closeModal">×</button>
+    <div class="record-panel">
+      <h2>Record Your Voice</h2>
+      <p class="subtitle">Your kids will hear YOU!</p>
+      <div class="current-word" id="modalLetter">A</div>
+      <img class="word-img" id="modalImg" src="" alt="">
+      <div class="current-phrase" id="modalPhrase">"A is for Apple"</div>
+      <button class="record-btn-large" id="modalRecordBtn">Record</button>
+      <div class="nav-btns">
+        <button class="nav-btn" id="modalPrev">← Previous</button>
+        <button class="nav-btn" id="modalNext">Next →</button>
+      </div>
+      <div class="progress-text" id="modalProgress">Word 1 of 78</div>
+    </div>
+  </div>
+
+  <script>
+    // English data - 3 words per letter with Unsplash stock photos
+    const englishData = {
+      A: [
+        { word: 'Apple', img: 'https://images.unsplash.com/photo-1570913149827-d2ac84ab3f9a?w=200&h=200&fit=crop' },
+        { word: 'Airplane', img: 'https://images.unsplash.com/photo-1436491865332-7a61a109cc05?w=200&h=200&fit=crop' },
+        { word: 'Ant', img: 'https://images.unsplash.com/photo-1558642452-9d2a7deb7f62?w=200&h=200&fit=crop' }
+      ],
+      B: [
+        { word: 'Ball', img: 'https://images.unsplash.com/photo-1553062407-98eeb64c6a62?w=200&h=200&fit=crop' },
+        { word: 'Banana', img: 'https://images.unsplash.com/photo-1571771894821-ce9b6c11b08e?w=200&h=200&fit=crop' },
+        { word: 'Bear', img: 'https://images.unsplash.com/photo-1530595467537-0b5996c41f2d?w=200&h=200&fit=crop' }
+      ],
+      C: [
+        { word: 'Cat', img: 'https://images.unsplash.com/photo-1514888286974-6c03e2ca1dba?w=200&h=200&fit=crop' },
+        { word: 'Car', img: 'https://images.unsplash.com/photo-1502877338535-766e1452684a?w=200&h=200&fit=crop' },
+        { word: 'Cake', img: 'https://images.unsplash.com/photo-1578985545062-69928b1d9587?w=200&h=200&fit=crop' }
+      ],
+      D: [
+        { word: 'Dog', img: 'https://images.unsplash.com/photo-1587300003388-59208cc962cb?w=200&h=200&fit=crop' },
+        { word: 'Duck', img: 'https://images.unsplash.com/photo-1459682687441-7761439a709d?w=200&h=200&fit=crop' },
+        { word: 'Door', img: 'https://images.unsplash.com/photo-1558618666-fcd25c85cd64?w=200&h=200&fit=crop' }
+      ],
+      E: [
+        { word: 'Egg', img: 'https://images.unsplash.com/photo-1498654077810-12c21d4d6dc3?w=200&h=200&fit=crop' },
+        { word: 'Elephant', img: 'https://images.unsplash.com/photo-1564760055775-d63b17a55c44?w=200&h=200&fit=crop' },
+        { word: 'Eye', img: 'https://images.unsplash.com/photo-1494869042583-f6c911f04b4c?w=200&h=200&fit=crop' }
+      ],
+      F: [
+        { word: 'Fish', img: 'https://images.unsplash.com/photo-1522069169874-c58ec4b76be5?w=200&h=200&fit=crop' },
+        { word: 'Flower', img: 'https://images.unsplash.com/photo-1490750967868-88aa4486c946?w=200&h=200&fit=crop' },
+        { word: 'Frog', img: 'https://images.unsplash.com/photo-1474511320723-9a56873571b7?w=200&h=200&fit=crop' }
+      ],
+      G: [
+        { word: 'Grapes', img: 'https://images.unsplash.com/photo-1537640538966-79f369143f8f?w=200&h=200&fit=crop' },
+        { word: 'Giraffe', img: 'https://images.unsplash.com/photo-1547721064-da6cfb341d50?w=200&h=200&fit=crop' },
+        { word: 'Guitar', img: 'https://images.unsplash.com/photo-1510915361894-db8b60106cb1?w=200&h=200&fit=crop' }
+      ],
+      H: [
+        { word: 'House', img: 'https://images.unsplash.com/photo-1518780664697-55e3ad937233?w=200&h=200&fit=crop' },
+        { word: 'Horse', img: 'https://images.unsplash.com/photo-1553284965-83fd3e82fa5a?w=200&h=200&fit=crop' },
+        { word: 'Hat', img: 'https://images.unsplash.com/photo-1521369909029-2afed882baee?w=200&h=200&fit=crop' }
+      ],
+      I: [
+        { word: 'Ice cream', img: 'https://images.unsplash.com/photo-1497034825429-c343d7c6a68f?w=200&h=200&fit=crop' },
+        { word: 'Island', img: 'https://images.unsplash.com/photo-1559128010-7c1ad6e1b6a5?w=200&h=200&fit=crop' },
+        { word: 'Igloo', img: 'https://images.unsplash.com/photo-1551524559-8af4e6624178?w=200&h=200&fit=crop' }
+      ],
+      J: [
+        { word: 'Juice', img: 'https://images.unsplash.com/photo-1621506289937-a8e4df240d0b?w=200&h=200&fit=crop' },
+        { word: 'Jellyfish', img: 'https://images.unsplash.com/photo-1545671913-b89ac1b4ac10?w=200&h=200&fit=crop' },
+        { word: 'Jacket', img: 'https://images.unsplash.com/photo-1551028719-00167b16eac5?w=200&h=200&fit=crop' }
+      ],
+      K: [
+        { word: 'Kite', img: 'https://images.unsplash.com/photo-1601933552416-0e9ec6094072?w=200&h=200&fit=crop' },
+        { word: 'Kangaroo', img: 'https://images.unsplash.com/photo-1574870111867-089730e5a72b?w=200&h=200&fit=crop' },
+        { word: 'Key', img: 'https://images.unsplash.com/photo-1558618666-fcd25c85cd64?w=200&h=200&fit=crop' }
+      ],
+      L: [
+        { word: 'Lion', img: 'https://images.unsplash.com/photo-1546182990-dffeafbe841d?w=200&h=200&fit=crop' },
+        { word: 'Lemon', img: 'https://images.unsplash.com/photo-1582087463261-ddea03f80f9e?w=200&h=200&fit=crop' },
+        { word: 'Leaf', img: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=200&h=200&fit=crop' }
+      ],
+      M: [
+        { word: 'Moon', img: 'https://images.unsplash.com/photo-1532693322450-2cb5c511067d?w=200&h=200&fit=crop' },
+        { word: 'Monkey', img: 'https://images.unsplash.com/photo-1540573133985-87b6da6d54a9?w=200&h=200&fit=crop' },
+        { word: 'Milk', img: 'https://images.unsplash.com/photo-1563636619-e9143da7973b?w=200&h=200&fit=crop' }
+      ],
+      N: [
+        { word: 'Nose', img: 'https://images.unsplash.com/photo-1516473344391-802d86833959?w=200&h=200&fit=crop' },
+        { word: 'Nest', img: 'https://images.unsplash.com/photo-1520808663317-647b476a81b9?w=200&h=200&fit=crop' },
+        { word: 'Nut', img: 'https://images.unsplash.com/photo-1508061253366-f7da158b6d46?w=200&h=200&fit=crop' }
+      ],
+      O: [
+        { word: 'Octopus', img: 'https://images.unsplash.com/photo-1545671913-b89ac1b4ac10?w=200&h=200&fit=crop' },
+        { word: 'Orange', img: 'https://images.unsplash.com/photo-1547514701-42782101795e?w=200&h=200&fit=crop' },
+        { word: 'Owl', img: 'https://images.unsplash.com/photo-1543549790-8b5f4a028cfb?w=200&h=200&fit=crop' }
+      ],
+      P: [
+        { word: 'Pig', img: 'https://images.unsplash.com/photo-1516467508483-a7212febe31a?w=200&h=200&fit=crop' },
+        { word: 'Panda', img: 'https://images.unsplash.com/photo-1564349683136-77e08dba1ef7?w=200&h=200&fit=crop' },
+        { word: 'Pizza', img: 'https://images.unsplash.com/photo-1565299624946-b28f40a0ae38?w=200&h=200&fit=crop' }
+      ],
+      Q: [
+        { word: 'Queen', img: 'https://images.unsplash.com/photo-1578662996442-48f60103fc96?w=200&h=200&fit=crop' },
+        { word: 'Quilt', img: 'https://images.unsplash.com/photo-1555041469-a586c61ea9bc?w=200&h=200&fit=crop' },
+        { word: 'Question', img: 'https://images.unsplash.com/photo-1484069560501-87d72b0c3669?w=200&h=200&fit=crop' }
+      ],
+      R: [
+        { word: 'Rainbow', img: 'https://images.unsplash.com/photo-1507400492013-162706c8c05e?w=200&h=200&fit=crop' },
+        { word: 'Rabbit', img: 'https://images.unsplash.com/photo-1585110396000-c9ffd4e4b308?w=200&h=200&fit=crop' },
+        { word: 'Rain', img: 'https://images.unsplash.com/photo-1515694346937-94d85e41e6f0?w=200&h=200&fit=crop' }
+      ],
+      S: [
+        { word: 'Sun', img: 'https://images.unsplash.com/photo-1506905925346-21bda4d32df4?w=200&h=200&fit=crop' },
+        { word: 'Star', img: 'https://images.unsplash.com/photo-1419242902214-272b3f66ee7a?w=200&h=200&fit=crop' },
+        { word: 'Snake', img: 'https://images.unsplash.com/photo-1531386151447-fd76ad50012f?w=200&h=200&fit=crop' }
+      ],
+      T: [
+        { word: 'Turtle', img: 'https://images.unsplash.com/photo-1437622368342-7a3d73a34c8f?w=200&h=200&fit=crop' },
+        { word: 'Tiger', img: 'https://images.unsplash.com/photo-1561731216-c3a4d99437d5?w=200&h=200&fit=crop' },
+        { word: 'Tree', img: 'https://images.unsplash.com/photo-1502082553048-f009c37129b9?w=200&h=200&fit=crop' }
+      ],
+      U: [
+        { word: 'Umbrella', img: 'https://images.unsplash.com/photo-1534309466160-70b22cc6252c?w=200&h=200&fit=crop' },
+        { word: 'Unicorn', img: 'https://images.unsplash.com/photo-1531081761252-a57d8dce5c35?w=200&h=200&fit=crop' },
+        { word: 'Up', img: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=200&h=200&fit=crop' }
+      ],
+      V: [
+        { word: 'Violin', img: 'https://images.unsplash.com/photo-1612225330812-01a9c6b355ec?w=200&h=200&fit=crop' },
+        { word: 'Van', img: 'https://images.unsplash.com/photo-1469854523086-cc02fe5d8800?w=200&h=200&fit=crop' },
+        { word: 'Volcano', img: 'https://images.unsplash.com/photo-1562115119-1c8d0d8ad2ca?w=200&h=200&fit=crop' }
+      ],
+      W: [
+        { word: 'Whale', img: 'https://images.unsplash.com/photo-1568430462989-44163eb1752f?w=200&h=200&fit=crop' },
+        { word: 'Water', img: 'https://images.unsplash.com/photo-1548839140-29a749e1cf4d?w=200&h=200&fit=crop' },
+        { word: 'Watch', img: 'https://images.unsplash.com/photo-1524592094714-0f0654e20314?w=200&h=200&fit=crop' }
+      ],
+      X: [
+        { word: 'X-ray', img: 'https://images.unsplash.com/photo-1559757175-5700dde675bc?w=200&h=200&fit=crop' },
+        { word: 'Xylophone', img: 'https://images.unsplash.com/photo-1520523839897-bd0b52f945a0?w=200&h=200&fit=crop' },
+        { word: 'Box', img: 'https://images.unsplash.com/photo-1607166452427-7e4477079cb9?w=200&h=200&fit=crop' }
+      ],
+      Y: [
+        { word: 'Yo-yo', img: 'https://images.unsplash.com/photo-1558618666-fcd25c85cd64?w=200&h=200&fit=crop' },
+        { word: 'Yellow', img: 'https://images.unsplash.com/photo-1470252649378-9c29740c9fa8?w=200&h=200&fit=crop' },
+        { word: 'Yak', img: 'https://images.unsplash.com/photo-1562953842-188d02e2b7eb?w=200&h=200&fit=crop' }
+      ],
+      Z: [
+        { word: 'Zebra', img: 'https://images.unsplash.com/photo-1526095179574-86e545b384c5?w=200&h=200&fit=crop' },
+        { word: 'Zoo', img: 'https://images.unsplash.com/photo-1503918756811-975bd3397178?w=200&h=200&fit=crop' },
+        { word: 'Zipper', img: 'https://images.unsplash.com/photo-1558171813-4c088753af8f?w=200&h=200&fit=crop' }
+      ]
+    };
+
+    // Chinese data - 3 words per pinyin initial with stock photos
+    const chineseData = {
+      A: [
+        { char: '爱', pinyin: 'ài', meaning: 'love', img: 'https://images.unsplash.com/photo-1518199266791-5375a83190b7?w=200&h=200&fit=crop' },
+        { char: '阿姨', pinyin: 'āyí', meaning: 'auntie', img: 'https://images.unsplash.com/photo-1581579438747-104c53d7fbc4?w=200&h=200&fit=crop' },
+        { char: '矮', pinyin: 'ǎi', meaning: 'short', img: 'https://images.unsplash.com/photo-1503023345310-bd7c1de61c7d?w=200&h=200&fit=crop' }
+      ],
+      B: [
+        { char: '宝宝', pinyin: 'bǎobao', meaning: 'baby', img: 'https://images.unsplash.com/photo-1519689680058-324335c77eba?w=200&h=200&fit=crop' },
+        { char: '爸爸', pinyin: 'bàba', meaning: 'daddy', img: 'https://images.unsplash.com/photo-1576766125535-b04e15fd0273?w=200&h=200&fit=crop' },
+        { char: '冰', pinyin: 'bīng', meaning: 'ice', img: 'https://images.unsplash.com/photo-1551524559-8af4e6624178?w=200&h=200&fit=crop' }
+      ],
+      C: [
+        { char: '草莓', pinyin: 'cǎoméi', meaning: 'strawberry', img: 'https://images.unsplash.com/photo-1464965911861-746a04b4bca6?w=200&h=200&fit=crop' },
+        { char: '车', pinyin: 'chē', meaning: 'car', img: 'https://images.unsplash.com/photo-1502877338535-766e1452684a?w=200&h=200&fit=crop' },
+        { char: '吃', pinyin: 'chī', meaning: 'eat', img: 'https://images.unsplash.com/photo-1504674900247-0877df9cc836?w=200&h=200&fit=crop' }
+      ],
+      D: [
+        { char: '大象', pinyin: 'dàxiàng', meaning: 'elephant', img: 'https://images.unsplash.com/photo-1557050543-4d5f4e07ef46?w=200&h=200&fit=crop' },
+        { char: '灯', pinyin: 'dēng', meaning: 'lamp', img: 'https://images.unsplash.com/photo-1507473885765-e6ed057f782c?w=200&h=200&fit=crop' },
+        { char: '蛋', pinyin: 'dàn', meaning: 'egg', img: 'https://images.unsplash.com/photo-1582169296194-e4d644c48063?w=200&h=200&fit=crop' }
+      ],
+      E: [
+        { char: '鹅', pinyin: 'é', meaning: 'goose', img: 'https://images.unsplash.com/photo-1557431177-36141475c676?w=200&h=200&fit=crop' },
+        { char: '耳朵', pinyin: 'ěrduo', meaning: 'ear', img: 'https://images.unsplash.com/photo-1612349317150-e413f6a5b16d?w=200&h=200&fit=crop' },
+        { char: '饿', pinyin: 'è', meaning: 'hungry', img: 'https://images.unsplash.com/photo-1414235077428-338989a2e8c0?w=200&h=200&fit=crop' }
+      ],
+      F: [
+        { char: '飞机', pinyin: 'fēijī', meaning: 'airplane', img: 'https://images.unsplash.com/photo-1436491865332-7a61a109cc05?w=200&h=200&fit=crop' },
+        { char: '风', pinyin: 'fēng', meaning: 'wind', img: 'https://images.unsplash.com/photo-1505672678657-cc7037095e60?w=200&h=200&fit=crop' },
+        { char: '房子', pinyin: 'fángzi', meaning: 'house', img: 'https://images.unsplash.com/photo-1518780664697-55e3ad937233?w=200&h=200&fit=crop' }
+      ],
+      G: [
+        { char: '狗', pinyin: 'gǒu', meaning: 'dog', img: 'https://images.unsplash.com/photo-1587300003388-59208cc962cb?w=200&h=200&fit=crop' },
+        { char: '哥哥', pinyin: 'gēge', meaning: 'older brother', img: 'https://images.unsplash.com/photo-1511367461989-f85a21fda167?w=200&h=200&fit=crop' },
+        { char: '果汁', pinyin: 'guǒzhī', meaning: 'juice', img: 'https://images.unsplash.com/photo-1621506289937-a8e4df240d0b?w=200&h=200&fit=crop' }
+      ],
+      H: [
+        { char: '花', pinyin: 'huā', meaning: 'flower', img: 'https://images.unsplash.com/photo-1490750967868-88aa4486c946?w=200&h=200&fit=crop' },
+        { char: '火', pinyin: 'huǒ', meaning: 'fire', img: 'https://images.unsplash.com/photo-1475070929565-c985b496cb9f?w=200&h=200&fit=crop' },
+        { char: '海', pinyin: 'hǎi', meaning: 'sea', img: 'https://images.unsplash.com/photo-1507525428034-b723cf961d3e?w=200&h=200&fit=crop' }
+      ],
+      I: [
+        { char: '一', pinyin: 'yī', meaning: 'one', img: 'https://images.unsplash.com/photo-1560472354-b33ff0c44a43?w=200&h=200&fit=crop' },
+        { char: '衣服', pinyin: 'yīfu', meaning: 'clothes', img: 'https://images.unsplash.com/photo-1489987707025-afc232f7ea0f?w=200&h=200&fit=crop' },
+        { char: '椅子', pinyin: 'yǐzi', meaning: 'chair', img: 'https://images.unsplash.com/photo-1506439773649-6e0eb8cfb237?w=200&h=200&fit=crop' }
+      ],
+      J: [
+        { char: '鸡', pinyin: 'jī', meaning: 'chicken', img: 'https://images.unsplash.com/photo-1548550023-2bdb3c5beed7?w=200&h=200&fit=crop' },
+        { char: '姐姐', pinyin: 'jiějie', meaning: 'older sister', img: 'https://images.unsplash.com/photo-1609220136736-443140cffec6?w=200&h=200&fit=crop' },
+        { char: '脚', pinyin: 'jiǎo', meaning: 'foot', img: 'https://images.unsplash.com/photo-1515886657613-9f3515b0c78f?w=200&h=200&fit=crop' }
+      ],
+      K: [
+        { char: '哭', pinyin: 'kū', meaning: 'cry', img: 'https://images.unsplash.com/photo-1509281373149-e957c6296406?w=200&h=200&fit=crop' },
+        { char: '口', pinyin: 'kǒu', meaning: 'mouth', img: 'https://images.unsplash.com/photo-1588421357574-87938a86fa28?w=200&h=200&fit=crop' },
+        { char: '快', pinyin: 'kuài', meaning: 'fast', img: 'https://images.unsplash.com/photo-1461896836934- voices-of-a-distant-star?w=200&h=200&fit=crop' }
+      ],
+      L: [
+        { char: '老虎', pinyin: 'lǎohǔ', meaning: 'tiger', img: 'https://images.unsplash.com/photo-1561731216-c3a4d99437d5?w=200&h=200&fit=crop' },
+        { char: '蓝色', pinyin: 'lánsè', meaning: 'blue', img: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=200&h=200&fit=crop' },
+        { char: '梨', pinyin: 'lí', meaning: 'pear', img: 'https://images.unsplash.com/photo-1514756331096-242fdeb70d4a?w=200&h=200&fit=crop' }
+      ],
+      M: [
+        { char: '猫', pinyin: 'māo', meaning: 'cat', img: 'https://images.unsplash.com/photo-1514888286974-6c03e2ca1dba?w=200&h=200&fit=crop' },
+        { char: '妈妈', pinyin: 'māma', meaning: 'mommy', img: 'https://images.unsplash.com/photo-1544005313-94ddf0286df2?w=200&h=200&fit=crop' },
+        { char: '米饭', pinyin: 'mǐfàn', meaning: 'rice', img: 'https://images.unsplash.com/photo-1516684732162-798a0062be99?w=200&h=200&fit=crop' }
+      ],
+      N: [
+        { char: '鸟', pinyin: 'niǎo', meaning: 'bird', img: 'https://images.unsplash.com/photo-1444464666168-49d633b86797?w=200&h=200&fit=crop' },
+        { char: '牛', pinyin: 'niú', meaning: 'cow', img: 'https://images.unsplash.com/photo-1527153857715-3908f2bae5e8?w=200&h=200&fit=crop' },
+        { char: '奶奶', pinyin: 'nǎinai', meaning: 'grandma', img: 'https://images.unsplash.com/photo-1581579438747-104c53d7fbc4?w=200&h=200&fit=crop' }
+      ],
+      O: [
+        { char: '喔', pinyin: 'ō', meaning: 'oh!', img: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=200&h=200&fit=crop' },
+        { char: '藕', pinyin: 'ǒu', meaning: 'lotus root', img: 'https://images.unsplash.com/photo-1504674900247-0877df9cc836?w=200&h=200&fit=crop' },
+        { char: '欧洲', pinyin: 'ōuzhōu', meaning: 'Europe', img: 'https://images.unsplash.com/photo-1467269204594-9661b134dd2b?w=200&h=200&fit=crop' }
+      ],
+      P: [
+        { char: '苹果', pinyin: 'píngguǒ', meaning: 'apple', img: 'https://images.unsplash.com/photo-1568702846914-96b305d2uj72?w=200&h=200&fit=crop' },
+        { char: '葡萄', pinyin: 'pútao', meaning: 'grape', img: 'https://images.unsplash.com/photo-1537640538966-79f369143f8f?w=200&h=200&fit=crop' },
+        { char: '跑', pinyin: 'pǎo', meaning: 'run', img: 'https://images.unsplash.com/photo-1461896836934-unk?w=200&h=200&fit=crop' }
+      ],
+      Q: [
+        { char: '球', pinyin: 'qiú', meaning: 'ball', img: 'https://images.unsplash.com/photo-1553062407-98eeb64c6a62?w=200&h=200&fit=crop' },
+        { char: '汽车', pinyin: 'qìchē', meaning: 'car', img: 'https://images.unsplash.com/photo-1502877338535-766e1452684a?w=200&h=200&fit=crop' },
+        { char: '钱', pinyin: 'qián', meaning: 'money', img: 'https://images.unsplash.com/photo-1526304640581-d334cdbbf45e?w=200&h=200&fit=crop' }
+      ],
+      R: [
+        { char: '人', pinyin: 'rén', meaning: 'person', img: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=200&h=200&fit=crop' },
+        { char: '热', pinyin: 'rè', meaning: 'hot', img: 'https://images.unsplash.com/photo-1506905925346-21bda4d32df4?w=200&h=200&fit=crop' },
+        { char: '日', pinyin: 'rì', meaning: 'sun/day', img: 'https://images.unsplash.com/photo-1470252649378-9c29740c9fa8?w=200&h=200&fit=crop' }
+      ],
+      S: [
+        { char: '水', pinyin: 'shuǐ', meaning: 'water', img: 'https://images.unsplash.com/photo-1548839140-29a749e1cf4d?w=200&h=200&fit=crop' },
+        { char: '书', pinyin: 'shū', meaning: 'book', img: 'https://images.unsplash.com/photo-1544947950-fa07a98d237f?w=200&h=200&fit=crop' },
+        { char: '手', pinyin: 'shǒu', meaning: 'hand', img: 'https://images.unsplash.com/photo-1577760263018-1a8f6e3a6d2a?w=200&h=200&fit=crop' }
+      ],
+      T: [
+        { char: '兔子', pinyin: 'tùzi', meaning: 'rabbit', img: 'https://images.unsplash.com/photo-1585110396000-c9ffd4e4b308?w=200&h=200&fit=crop' },
+        { char: '太阳', pinyin: 'tàiyáng', meaning: 'sun', img: 'https://images.unsplash.com/photo-1506905925346-21bda4d32df4?w=200&h=200&fit=crop' },
+        { char: '糖', pinyin: 'táng', meaning: 'candy', img: 'https://images.unsplash.com/photo-1582058091505-f87a2e55a40f?w=200&h=200&fit=crop' }
+      ],
+      U: [
+        { char: '乌龟', pinyin: 'wūguī', meaning: 'turtle', img: 'https://images.unsplash.com/photo-1437622368342-7a3d73a34c8f?w=200&h=200&fit=crop' },
+        { char: '乌云', pinyin: 'wūyún', meaning: 'dark cloud', img: 'https://images.unsplash.com/photo-1534088568595-a066f410bcda?w=200&h=200&fit=crop' },
+        { char: '屋子', pinyin: 'wūzi', meaning: 'room', img: 'https://images.unsplash.com/photo-1502672260266-1c1ef2d93688?w=200&h=200&fit=crop' }
+      ],
+      V: [
+        { char: '鱼', pinyin: 'yú', meaning: 'fish', img: 'https://images.unsplash.com/photo-1522069169874-c58ec4b76be5?w=200&h=200&fit=crop' },
+        { char: '雨', pinyin: 'yǔ', meaning: 'rain', img: 'https://images.unsplash.com/photo-1515694346937-94d85e41e6f0?w=200&h=200&fit=crop' },
+        { char: '羽毛', pinyin: 'yǔmáo', meaning: 'feather', img: 'https://images.unsplash.com/photo-1518199266791-5375a83190b7?w=200&h=200&fit=crop' }
+      ],
+      W: [
+        { char: '王', pinyin: 'wáng', meaning: 'king', img: 'https://images.unsplash.com/photo-1578662996442-48f60103fc96?w=200&h=200&fit=crop' },
+        { char: '碗', pinyin: 'wǎn', meaning: 'bowl', img: 'https://images.unsplash.com/photo-1504754524776-8f4f37790ca0?w=200&h=200&fit=crop' },
+        { char: '袜子', pinyin: 'wàzi', meaning: 'socks', img: 'https://images.unsplash.com/photo-1586350977771-b3b0abd50c82?w=200&h=200&fit=crop' }
+      ],
+      X: [
+        { char: '西瓜', pinyin: 'xīguā', meaning: 'watermelon', img: 'https://images.unsplash.com/photo-1587049352846-4a222e784d38?w=200&h=200&fit=crop' },
+        { char: '星星', pinyin: 'xīngxing', meaning: 'star', img: 'https://images.unsplash.com/photo-1419242902214-272b3f66ee7a?w=200&h=200&fit=crop' },
+        { char: '鞋子', pinyin: 'xiézi', meaning: 'shoes', img: 'https://images.unsplash.com/photo-1542291026-7eec264c27ff?w=200&h=200&fit=crop' }
+      ],
+      Y: [
+        { char: '月亮', pinyin: 'yuèliang', meaning: 'moon', img: 'https://images.unsplash.com/photo-1532693322450-2cb5c511067d?w=200&h=200&fit=crop' },
+        { char: '眼睛', pinyin: 'yǎnjing', meaning: 'eye', img: 'https://images.unsplash.com/photo-1494869042583-f6c911f04b4c?w=200&h=200&fit=crop' },
+        { char: '鸭子', pinyin: 'yāzi', meaning: 'duck', img: 'https://images.unsplash.com/photo-1459682687441-7761439a709d?w=200&h=200&fit=crop' }
+      ],
+      Z: [
+        { char: '猪', pinyin: 'zhū', meaning: 'pig', img: 'https://images.unsplash.com/photo-1516467508483-a7212febe31a?w=200&h=200&fit=crop' },
+        { char: '桌子', pinyin: 'zhuōzi', meaning: 'table', img: 'https://images.unsplash.com/photo-1530018607912-eff2daa1bac4?w=200&h=200&fit=crop' },
+        { char: '纸', pinyin: 'zhǐ', meaning: 'paper', img: 'https://images.unsplash.com/photo-1558618666-fcd25c85cd64?w=200&h=200&fit=crop' }
+      ]
+    };
+
+    // Track current word index for each letter
+    const wordIndex = {};
+    'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('').forEach(l => wordIndex[l] = 0);
+
+    const particles = ['⭐', '✨', '🌟', '💫', '🎉', '❤️', '💛', '💚', '💙'];
+    const prompt = document.getElementById('prompt');
+    const letterEl = document.getElementById('letter');
+    const wordEl = document.getElementById('word');
+    const toggleBtn = document.getElementById('toggleLang');
+    const synth = window.speechSynthesis;
+
+    let language = 'english'; // 'english' or 'chinese'
+    let englishVoice = null;
+    let chineseVoice = null;
+
+    // Find the best available voices
+    function loadVoices() {
+      const voices = synth.getVoices();
+
+      // English: prefer enhanced/premium voices
+      const englishVoices = voices.filter(v => v.lang.startsWith('en'));
+      englishVoice =
+        englishVoices.find(v => v.name.includes('Samantha') && v.name.includes('Enhanced')) ||
+        englishVoices.find(v => v.name.includes('Enhanced')) ||
+        englishVoices.find(v => v.name.includes('Premium')) ||
+        englishVoices.find(v => v.name === 'Samantha') ||
+        englishVoices.find(v => v.name === 'Karen') ||
+        englishVoices.find(v => v.lang === 'en-US') ||
+        englishVoices[0] || null;
+
+      // Chinese: prefer Ting-Ting or other natural voices
+      const chineseVoices = voices.filter(v => v.lang.startsWith('zh'));
+      chineseVoice =
+        chineseVoices.find(v => v.name.includes('Ting-Ting') && v.name.includes('Enhanced')) ||
+        chineseVoices.find(v => v.name.includes('Enhanced')) ||
+        chineseVoices.find(v => v.name.includes('Premium')) ||
+        chineseVoices.find(v => v.name.includes('Ting-Ting')) ||
+        chineseVoices.find(v => v.lang === 'zh-CN') ||
+        chineseVoices[0] || null;
+
+      console.log('English voice:', englishVoice?.name);
+      console.log('Chinese voice:', chineseVoice?.name);
+    }
+    loadVoices();
+    if (speechSynthesis.onvoiceschanged !== undefined) {
+      speechSynthesis.onvoiceschanged = loadVoices;
+    }
+
+    let busy = false;
+
+    function unlockAfterDelay(delay = 500) {
+      setTimeout(() => { busy = false; }, delay);
+    }
+
+    function showLetter(key) {
+      if (busy) return;
+      busy = true;
+
+      const data = language === 'english' ? englishData : chineseData;
+      const words = data[key];
+      if (!words) {
+        busy = false;
+        return;
+      }
+
+      // Get current word index and rotate
+      const idx = wordIndex[key];
+      const info = words[idx];
+      wordIndex[key] = (idx + 1) % words.length;
+
+      // Hide prompt
+      prompt.style.display = 'none';
+
+      // Update letter display
+      letterEl.className = 'letter-display visible bg-' + key;
+
+      if (language === 'english') {
+        letterEl.innerHTML = '<span class="letter-only">' + key + '</span><img class="word-img" src="' + info.img + '" alt="' + info.word + '" onerror="this.style.display=\'none\'">';
+      } else {
+        letterEl.innerHTML = '<span class="chinese-char">' + info.char + '</span><img class="word-img" src="' + info.img + '" alt="' + info.meaning + '" onerror="this.style.display=\'none\'">';
+      }
+
+      // Trigger pop animation
+      letterEl.classList.remove('pop');
+      void letterEl.offsetWidth;
+      letterEl.classList.add('pop');
+
+      // Update word display
+      if (language === 'english') {
+        wordEl.innerHTML = info.word;
+      } else {
+        wordEl.innerHTML = info.pinyin + '<br><span class="pinyin">' + info.meaning + '</span>';
+      }
+      wordEl.classList.add('visible');
+
+      // Particles
+      const rect = letterEl.getBoundingClientRect();
+      const cx = rect.left + rect.width / 2;
+      const cy = rect.top + rect.height / 2;
+      for (let i = 0; i < 8; i++) {
+        const p = document.createElement('div');
+        p.className = 'particle';
+        p.textContent = particles[Math.floor(Math.random() * particles.length)];
+        p.style.left = cx + 'px';
+        p.style.top = cy + 'px';
+        const angle = (Math.PI * 2 * i) / 8;
+        p.style.setProperty('--x', Math.cos(angle) * 120 + 'px');
+        p.style.setProperty('--y', Math.sin(angle) * 120 - 40 + 'px');
+        document.body.appendChild(p);
+        setTimeout(() => p.remove(), 800);
+      }
+
+      // Speech - try custom recording first, then default audio, then TTS
+      synth.cancel();
+      const recordingKey = `${language}_${key.toLowerCase()}${idx + 1}`;
+
+      // Try custom recording from IndexedDB first
+      getCustomRecording(recordingKey).then(blob => {
+        if (blob) {
+          const url = URL.createObjectURL(blob);
+          const audio = new Audio(url);
+          audio.onended = () => {
+            URL.revokeObjectURL(url);
+            unlockAfterDelay(400);
+          };
+          audio.play();
+        } else {
+          // Fall back to default audio file
+          const audioFolder = language === 'english' ? 'audio/english' : 'audio/chinese';
+          const audioFile = `${audioFolder}/${key.toLowerCase()}${idx + 1}.webm`;
+          const audio = new Audio(audioFile);
+          audio.onended = () => unlockAfterDelay(400);
+          audio.onerror = () => {
+            // Fall back to TTS
+            if (language === 'english') {
+              const phrase = key + ' is for ' + info.word;
+              const utter = new SpeechSynthesisUtterance(phrase);
+              if (englishVoice) utter.voice = englishVoice;
+              utter.lang = 'en-US';
+              utter.rate = 0.95;
+              utter.pitch = 1.05;
+              utter.onend = () => unlockAfterDelay(400);
+              synth.speak(utter);
+            } else {
+              const utter = new SpeechSynthesisUtterance(info.char);
+              if (chineseVoice) utter.voice = chineseVoice;
+              utter.lang = 'zh-CN';
+              utter.rate = 0.85;
+              utter.pitch = 1.0;
+              utter.onend = () => unlockAfterDelay(400);
+              synth.speak(utter);
+            }
+          };
+          audio.play().catch(() => audio.onerror());
+        }
+      });
+    }
+
+    // Toggle language
+    toggleBtn.addEventListener('click', function() {
+      if (language === 'english') {
+        language = 'chinese';
+        toggleBtn.textContent = 'English';
+        prompt.textContent = '按任意键！';
+      } else {
+        language = 'english';
+        toggleBtn.textContent = '中文';
+        prompt.textContent = 'Press any key!';
+      }
+      // Reset display
+      letterEl.classList.remove('visible');
+      wordEl.classList.remove('visible');
+      prompt.style.display = 'block';
+    });
+
+    // Listen for ANY keypress
+    const allLetters = Object.keys(englishData);
+
+    document.addEventListener('keydown', function(e) {
+      if (e.repeat) return;
+      e.preventDefault();
+
+      let key = e.key.toUpperCase();
+
+      // If it's not a letter, pick a random one
+      if (!englishData[key]) {
+        key = allLetters[Math.floor(Math.random() * allLetters.length)];
+      }
+
+      showLetter(key);
+    });
+
+    console.log('Letter Sounds app loaded! Press any key. Toggle language in top-right.');
+
+    // ==================== IndexedDB for Custom Recordings ====================
+    let db = null;
+    const DB_NAME = 'LetterSoundsRecordings';
+    const STORE_NAME = 'recordings';
+
+    function openDB() {
+      return new Promise((resolve, reject) => {
+        const request = indexedDB.open(DB_NAME, 1);
+        request.onerror = () => reject(request.error);
+        request.onsuccess = () => {
+          db = request.result;
+          resolve(db);
+        };
+        request.onupgradeneeded = (e) => {
+          const database = e.target.result;
+          if (!database.objectStoreNames.contains(STORE_NAME)) {
+            database.createObjectStore(STORE_NAME);
+          }
+        };
+      });
+    }
+
+    function saveCustomRecording(key, blob) {
+      return new Promise((resolve, reject) => {
+        const tx = db.transaction(STORE_NAME, 'readwrite');
+        const store = tx.objectStore(STORE_NAME);
+        const request = store.put(blob, key);
+        request.onsuccess = () => resolve();
+        request.onerror = () => reject(request.error);
+      });
+    }
+
+    function getCustomRecording(key) {
+      return new Promise((resolve, reject) => {
+        if (!db) { resolve(null); return; }
+        const tx = db.transaction(STORE_NAME, 'readonly');
+        const store = tx.objectStore(STORE_NAME);
+        const request = store.get(key);
+        request.onsuccess = () => resolve(request.result || null);
+        request.onerror = () => resolve(null);
+      });
+    }
+
+    function hasCustomRecording(key) {
+      return getCustomRecording(key).then(blob => !!blob);
+    }
+
+    // Initialize DB
+    openDB().catch(err => console.log('IndexedDB not available:', err));
+
+    // ==================== Recording Modal ====================
+    const recordModal = document.getElementById('recordModal');
+    const recordModeBtn = document.getElementById('recordModeBtn');
+    const closeModal = document.getElementById('closeModal');
+    const modalLetter = document.getElementById('modalLetter');
+    const modalImg = document.getElementById('modalImg');
+    const modalPhrase = document.getElementById('modalPhrase');
+    const modalRecordBtn = document.getElementById('modalRecordBtn');
+    const modalPrev = document.getElementById('modalPrev');
+    const modalNext = document.getElementById('modalNext');
+    const modalProgress = document.getElementById('modalProgress');
+
+    let modalIndex = 0;
+    let modalItems = [];
+    let modalRecorder = null;
+    let modalChunks = [];
+    let modalIsRecording = false;
+
+    function buildModalItems() {
+      modalItems = [];
+      const data = language === 'english' ? englishData : chineseData;
+      const letters = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('');
+      letters.forEach(letter => {
+        data[letter].forEach((info, idx) => {
+          modalItems.push({ letter, idx: idx + 1, ...info });
+        });
+      });
+    }
+
+    function updateModalDisplay() {
+      const item = modalItems[modalIndex];
+      modalLetter.textContent = item.letter;
+      modalImg.src = item.img;
+
+      if (language === 'english') {
+        modalPhrase.textContent = `"${item.letter} is for ${item.word}"`;
+      } else {
+        modalPhrase.innerHTML = `${item.char}<br><span style="font-size:16px">${item.pinyin} (${item.meaning})</span>`;
+      }
+
+      modalProgress.textContent = `Word ${modalIndex + 1} of ${modalItems.length}`;
+      modalPrev.disabled = modalIndex === 0;
+      modalNext.disabled = modalIndex === modalItems.length - 1;
+
+      // Check if has recording
+      const key = `${language}_${item.letter.toLowerCase()}${item.idx}`;
+      hasCustomRecording(key).then(has => {
+        if (has) {
+          modalRecordBtn.classList.add('recorded');
+          modalRecordBtn.textContent = 'Re-record';
+        } else {
+          modalRecordBtn.classList.remove('recorded');
+          modalRecordBtn.textContent = 'Record';
+        }
+      });
+    }
+
+    function openRecordModal() {
+      buildModalItems();
+      modalIndex = 0;
+      updateModalDisplay();
+      recordModal.classList.add('visible');
+    }
+
+    function closeRecordModal() {
+      recordModal.classList.remove('visible');
+      if (modalIsRecording && modalRecorder) {
+        modalRecorder.stop();
+      }
+    }
+
+    async function startModalRecording() {
+      try {
+        const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+        modalRecorder = new MediaRecorder(stream);
+        modalChunks = [];
+
+        modalRecorder.ondataavailable = (e) => modalChunks.push(e.data);
+
+        modalRecorder.onstop = () => {
+          const blob = new Blob(modalChunks, { type: 'audio/webm' });
+          const item = modalItems[modalIndex];
+          const key = `${language}_${item.letter.toLowerCase()}${item.idx}`;
+
+          saveCustomRecording(key, blob).then(() => {
+            modalRecordBtn.classList.remove('recording');
+            modalRecordBtn.classList.add('recorded');
+            modalRecordBtn.textContent = 'Re-record';
+            modalIsRecording = false;
+          });
+
+          stream.getTracks().forEach(track => track.stop());
+        };
+
+        modalRecorder.start();
+        modalIsRecording = true;
+        modalRecordBtn.classList.add('recording');
+        modalRecordBtn.textContent = 'Stop';
+      } catch (err) {
+        alert('Please allow microphone access to record.');
+      }
+    }
+
+    function stopModalRecording() {
+      if (modalRecorder && modalIsRecording) {
+        modalRecorder.stop();
+      }
+    }
+
+    recordModeBtn.addEventListener('click', openRecordModal);
+    closeModal.addEventListener('click', closeRecordModal);
+    recordModal.addEventListener('click', (e) => {
+      if (e.target === recordModal) closeRecordModal();
+    });
+
+    modalRecordBtn.addEventListener('click', () => {
+      if (modalIsRecording) {
+        stopModalRecording();
+      } else {
+        startModalRecording();
+      }
+    });
+
+    modalPrev.addEventListener('click', () => {
+      if (modalIndex > 0) {
+        modalIndex--;
+        updateModalDisplay();
+      }
+    });
+
+    modalNext.addEventListener('click', () => {
+      if (modalIndex < modalItems.length - 1) {
+        modalIndex++;
+        updateModalDisplay();
+      }
+    });
+
+    // Keyboard shortcuts in modal
+    document.addEventListener('keydown', (e) => {
+      if (!recordModal.classList.contains('visible')) return;
+      if (e.code === 'Space') {
+        e.preventDefault();
+        modalRecordBtn.click();
+      } else if (e.code === 'ArrowRight') {
+        modalNext.click();
+      } else if (e.code === 'ArrowLeft') {
+        modalPrev.click();
+      } else if (e.code === 'Escape') {
+        closeRecordModal();
+      }
+    });
+  </script>
+</body>
+</html>

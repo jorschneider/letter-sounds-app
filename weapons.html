@@ -1,0 +1,482 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Weapon Systems A-Z</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      background: linear-gradient(135deg, #1a1a2e 0%, #16213e 50%, #0f3460 100%);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+    }
+
+    .controls {
+      position: fixed;
+      top: 20px;
+      right: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      z-index: 100;
+    }
+
+    .toggle-row {
+      display: flex;
+      gap: 8px;
+    }
+
+    .toggle-btn {
+      padding: 10px 16px;
+      border: none;
+      border-radius: 20px;
+      background: rgba(255,255,255,0.15);
+      color: white;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      box-shadow: 0 4px 15px rgba(0,0,0,0.2);
+      transition: transform 0.15s ease, background 0.15s ease;
+    }
+
+    .toggle-btn:hover {
+      background: rgba(255,255,255,0.25);
+    }
+
+    .toggle-btn.active {
+      background: rgba(255,255,255,0.4);
+      box-shadow: 0 4px 20px rgba(255,255,255,0.3);
+    }
+
+    .toggle-btn:active {
+      transform: scale(0.95);
+    }
+
+    .mode-label {
+      position: fixed;
+      top: 20px;
+      left: 20px;
+      color: rgba(255,255,255,0.7);
+      font-size: 18px;
+      font-weight: 600;
+    }
+
+    .prompt {
+      color: rgba(255,255,255,0.8);
+      font-size: 28px;
+      margin-bottom: 40px;
+      text-align: center;
+      animation: pulse 2s ease-in-out infinite;
+    }
+
+    @keyframes pulse {
+      0%, 100% { opacity: 0.8; }
+      50% { opacity: 1; }
+    }
+
+    .letter-display {
+      width: 420px;
+      height: 420px;
+      border-radius: 50px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      font-size: 100px;
+      font-weight: 800;
+      color: white;
+      box-shadow: 0 15px 0 rgba(0,0,0,0.25), 0 25px 60px rgba(0,0,0,0.5);
+      opacity: 0;
+      transform: scale(0.5);
+      transition: opacity 0.15s ease, transform 0.15s ease, background 0.15s ease;
+      padding: 20px;
+    }
+
+    .letter-display.visible {
+      opacity: 1;
+      transform: scale(1);
+    }
+
+    .letter-display.pop {
+      animation: pop 0.5s ease;
+    }
+
+    @keyframes pop {
+      0% { transform: scale(1); }
+      20% { transform: scale(1.2) rotate(-8deg); }
+      40% { transform: scale(1.15) rotate(8deg); }
+      60% { transform: scale(1.1) rotate(-4deg); }
+      100% { transform: scale(1) rotate(0deg); }
+    }
+
+    .weapon-image {
+      width: 180px;
+      height: 120px;
+      object-fit: contain;
+      margin-top: 10px;
+      border-radius: 10px;
+      background: rgba(255,255,255,0.1);
+    }
+
+    .word {
+      color: white;
+      font-size: 28px;
+      font-weight: 600;
+      margin-top: 25px;
+      text-align: center;
+      text-shadow: 2px 2px 8px rgba(0,0,0,0.5);
+      opacity: 0;
+      transition: opacity 0.15s ease;
+      max-width: 90%;
+    }
+
+    .word.visible {
+      opacity: 1;
+    }
+
+    .description {
+      font-size: 18px;
+      opacity: 0.8;
+      margin-top: 8px;
+    }
+
+    .particle {
+      position: fixed;
+      pointer-events: none;
+      font-size: 30px;
+      z-index: 1000;
+      animation: fly 0.8s ease-out forwards;
+    }
+
+    @keyframes fly {
+      0% { opacity: 1; transform: translate(0, 0) scale(1); }
+      100% { opacity: 0; transform: translate(var(--x), var(--y)) scale(0.5); }
+    }
+
+    /* Color palettes */
+    .bg-A { background: linear-gradient(135deg, #4a5d23 0%, #6b7f3a 100%); }
+    .bg-B { background: linear-gradient(135deg, #2c3e50 0%, #34495e 100%); }
+    .bg-C { background: linear-gradient(135deg, #c0392b 0%, #e74c3c 100%); }
+    .bg-D { background: linear-gradient(135deg, #1a5276 0%, #2980b9 100%); }
+    .bg-E { background: linear-gradient(135deg, #7d5a50 0%, #b17f5a 100%); }
+    .bg-F { background: linear-gradient(135deg, #283747 0%, #5d6d7e 100%); }
+    .bg-G { background: linear-gradient(135deg, #1e3a1e 0%, #2d5a2d 100%); }
+    .bg-H { background: linear-gradient(135deg, #6c3461 0%, #8e4585 100%); }
+    .bg-I { background: linear-gradient(135deg, #0e4d92 0%, #1a73e8 100%); }
+    .bg-J { background: linear-gradient(135deg, #5d4e37 0%, #8b7355 100%); }
+    .bg-K { background: linear-gradient(135deg, #2f4f4f 0%, #4a7575 100%); }
+    .bg-L { background: linear-gradient(135deg, #5c4033 0%, #8b6914 100%); }
+    .bg-M { background: linear-gradient(135deg, #3d3d3d 0%, #5a5a5a 100%); }
+    .bg-N { background: linear-gradient(135deg, #003366 0%, #004d99 100%); }
+    .bg-O { background: linear-gradient(135deg, #4a5568 0%, #718096 100%); }
+    .bg-P { background: linear-gradient(135deg, #1e3a5f 0%, #3b5998 100%); }
+    .bg-Q { background: linear-gradient(135deg, #2d2d2d 0%, #4d4d4d 100%); }
+    .bg-R { background: linear-gradient(135deg, #5c3d2e 0%, #8b5a3c 100%); }
+    .bg-S { background: linear-gradient(135deg, #1a1a2e 0%, #30305a 100%); }
+    .bg-T { background: linear-gradient(135deg, #8b4513 0%, #cd853f 100%); }
+    .bg-U { background: linear-gradient(135deg, #2c3e50 0%, #4a6278 100%); }
+    .bg-V { background: linear-gradient(135deg, #1a3c5c 0%, #2d5a87 100%); }
+    .bg-W { background: linear-gradient(135deg, #556b2f 0%, #6b8e23 100%); }
+    .bg-X { background: linear-gradient(135deg, #36454f 0%, #4a6572 100%); }
+    .bg-Y { background: linear-gradient(135deg, #daa520 0%, #ffd700 100%); color: #333; }
+    .bg-Z { background: linear-gradient(135deg, #2f4f4f 0%, #708090 100%); }
+  </style>
+</head>
+<body>
+  <div class="mode-label" id="modeLabel">🇺🇸 US Modern</div>
+
+  <div class="controls">
+    <div class="toggle-row">
+      <button class="toggle-btn active" id="btnUS">🇺🇸 US</button>
+      <button class="toggle-btn" id="btnChina">🇨🇳 China</button>
+    </div>
+    <div class="toggle-row">
+      <button class="toggle-btn active" id="btnModern">Modern</button>
+      <button class="toggle-btn" id="btnWWII">WWII</button>
+    </div>
+  </div>
+
+  <div class="prompt" id="prompt">Press any key for weapon systems!</div>
+  <div class="letter-display" id="letter"></div>
+  <div class="word" id="word"></div>
+
+  <script>
+    // US Modern weapons
+    const usModern = {
+      A: { name: 'Abrams Tank', desc: 'M1A2 Main Battle Tank', img: 'https://upload.wikimedia.org/wikipedia/commons/thumb/b/b0/M1A2_Abrams_tank.jpg/320px-M1A2_Abrams_tank.jpg' },
+      B: { name: 'B-2 Spirit', desc: 'Stealth Bomber', img: 'https://upload.wikimedia.org/wikipedia/commons/thumb/8/82/B-2_Spirit_%28cropped%29.jpg/320px-B-2_Spirit_%28cropped%29.jpg' },
+      C: { name: 'Cruise Missile', desc: 'Tomahawk BGM-109', img: 'https://upload.wikimedia.org/wikipedia/commons/thumb/5/55/Tomahawk_Block_IV_cruise_missile.jpg/320px-Tomahawk_Block_IV_cruise_missile.jpg' },
+      D: { name: 'DDG Destroyer', desc: 'Arleigh Burke-class', img: 'https://upload.wikimedia.org/wikipedia/commons/thumb/a/ab/USS_Carney_%28DDG-64%29_2.jpg/320px-USS_Carney_%28DDG-64%29_2.jpg' },
+      E: { name: 'Excalibur', desc: 'GPS-Guided Artillery', img: 'https://upload.wikimedia.org/wikipedia/commons/thumb/4/4a/XM982_Excalibur_projectile.jpg/220px-XM982_Excalibur_projectile.jpg' },
+      F: { name: 'F-35 Lightning', desc: 'Stealth Fighter', img: 'https://upload.wikimedia.org/wikipedia/commons/thumb/6/61/F-35A_flight_%28cropped%29.jpg/320px-F-35A_flight_%28cropped%29.jpg' },
+      G: { name: 'GAU-8 Avenger', desc: '30mm Gatling Gun', img: 'https://upload.wikimedia.org/wikipedia/commons/thumb/f/f5/GAU-8_meets_VW_Type_1.jpg/320px-GAU-8_meets_VW_Type_1.jpg' },
+      H: { name: 'HIMARS', desc: 'Rocket Artillery System', img: 'https://upload.wikimedia.org/wikipedia/commons/thumb/e/e4/HIMARS_-_missile_launched.jpg/320px-HIMARS_-_missile_launched.jpg' },
+      I: { name: 'Iowa Battleship', desc: 'Fast Battleship', img: 'https://upload.wikimedia.org/wikipedia/commons/thumb/e/ea/BB61_Iowa_BB62_New_Jersey.jpg/320px-BB61_Iowa_BB62_New_Jersey.jpg' },
+      J: { name: 'Javelin', desc: 'Anti-Tank Missile', img: 'https://upload.wikimedia.org/wikipedia/commons/thumb/b/be/Javelin_missile.jpg/320px-Javelin_missile.jpg' },
+      K: { name: 'KC-135', desc: 'Aerial Refueling Tanker', img: 'https://upload.wikimedia.org/wikipedia/commons/thumb/a/a4/KC-135R_22nd_ARW_McConnell_AFB.jpg/320px-KC-135R_22nd_ARW_McConnell_AFB.jpg' },
+      L: { name: 'LCS Freedom', desc: 'Littoral Combat Ship', img: 'https://upload.wikimedia.org/wikipedia/commons/thumb/9/9c/USS_Freedom_%28LCS-1%29.jpg/320px-USS_Freedom_%28LCS-1%29.jpg' },
+      M: { name: 'MLRS', desc: 'Multiple Launch Rocket', img: 'https://upload.wikimedia.org/wikipedia/commons/thumb/0/0b/MLRS_-_missile_launched.jpg/320px-MLRS_-_missile_launched.jpg' },
+      N: { name: 'Nimitz Carrier', desc: 'Nuclear Supercarrier', img: 'https://upload.wikimedia.org/wikipedia/commons/thumb/5/54/USS_Nimitz_%28CVN-68%29.jpg/320px-USS_Nimitz_%28CVN-68%29.jpg' },
+      O: { name: 'Osprey V-22', desc: 'Tiltrotor Aircraft', img: 'https://upload.wikimedia.org/wikipedia/commons/thumb/3/33/V-22_Osprey_tbread.jpg/320px-V-22_Osprey_tread.jpg' },
+      P: { name: 'Patriot', desc: 'Missile Defense', img: 'https://upload.wikimedia.org/wikipedia/commons/thumb/5/5f/Patriot_System_2.jpg/320px-Patriot_System_2.jpg' },
+      Q: { name: 'Quadcopter UAV', desc: 'RQ-11 Raven', img: 'https://upload.wikimedia.org/wikipedia/commons/thumb/b/b6/Raven_flying.jpg/320px-Raven_flying.jpg' },
+      R: { name: 'Railgun', desc: 'Electromagnetic Launcher', img: 'https://upload.wikimedia.org/wikipedia/commons/thumb/c/c9/Railgun_usnavy_2008.jpg/320px-Railgun_usnavy_2008.jpg' },
+      S: { name: 'SR-71 Blackbird', desc: 'Reconnaissance', img: 'https://upload.wikimedia.org/wikipedia/commons/thumb/9/97/Lockheed_SR-71_Blackbird.jpg/320px-Lockheed_SR-71_Blackbird.jpg' },
+      T: { name: 'Tomahawk', desc: 'Cruise Missile', img: 'https://upload.wikimedia.org/wikipedia/commons/thumb/7/70/Tomahawk_cruise_missile.jpg/320px-Tomahawk_cruise_missile.jpg' },
+      U: { name: 'UAV Reaper', desc: 'MQ-9 Drone', img: 'https://upload.wikimedia.org/wikipedia/commons/thumb/f/fa/MQ-9_Reaper_taxis.jpg/320px-MQ-9_Reaper_taxis.jpg' },
+      V: { name: 'Virginia-class', desc: 'Attack Submarine', img: 'https://upload.wikimedia.org/wikipedia/commons/thumb/e/e8/US_Navy_040730-N-1234E-002_PCU_Virginia_%28SSN_774%29_returns_to_the_General_Dynamics_Electric_Boat_shipyard.jpg/320px-US_Navy_040730-N-1234E-002_PCU_Virginia_%28SSN_774%29_returns_to_the_General_Dynamics_Electric_Boat_shipyard.jpg' },
+      W: { name: 'Warthog A-10', desc: 'Close Air Support', img: 'https://upload.wikimedia.org/wikipedia/commons/thumb/c/cf/A-10_Thunderbolt_II_In-flight-2.jpg/320px-A-10_Thunderbolt_II_In-flight-2.jpg' },
+      X: { name: 'X-47B', desc: 'Stealth Combat Drone', img: 'https://upload.wikimedia.org/wikipedia/commons/thumb/5/5b/X-47B_over_sea.jpg/320px-X-47B_over_sea.jpg' },
+      Y: { name: 'YF-23', desc: 'Stealth Prototype', img: 'https://upload.wikimedia.org/wikipedia/commons/thumb/9/92/Northrop_YF-23_DFRC.jpg/320px-Northrop_YF-23_DFRC.jpg' },
+      Z: { name: 'Zumwalt', desc: 'Stealth Destroyer', img: 'https://upload.wikimedia.org/wikipedia/commons/thumb/f/f6/Future_USS_Zumwalt%27s_first_underway_at_sea.jpg/320px-Future_USS_Zumwalt%27s_first_underway_at_sea.jpg' }
+    };
+
+    // US WWII weapons
+    const usWWII = {
+      A: { name: 'Atomic Bomb', desc: 'Little Boy & Fat Man', img: 'https://upload.wikimedia.org/wikipedia/commons/thumb/e/e0/Nagasakibomb.jpg/220px-Nagasakibomb.jpg' },
+      B: { name: 'B-17 Fortress', desc: 'Heavy Bomber', img: 'https://upload.wikimedia.org/wikipedia/commons/thumb/3/3a/B-17_on_bomb_run.jpg/320px-B-17_on_bomb_run.jpg' },
+      C: { name: 'Corsair F4U', desc: 'Naval Fighter', img: 'https://upload.wikimedia.org/wikipedia/commons/thumb/6/66/Vought_F4U_Corsair_%28USMC%29.jpg/320px-Vought_F4U_Corsair_%28USMC%29.jpg' },
+      D: { name: 'DD Destroyer', desc: 'Fletcher-class', img: 'https://upload.wikimedia.org/wikipedia/commons/thumb/2/22/USS_Nicholas_%28DD-449%29_at_sea_during_World_War_II.jpg/320px-USS_Nicholas_%28DD-449%29_at_sea_during_World_War_II.jpg' },
+      E: { name: 'Essex Carrier', desc: 'Fleet Carrier', img: 'https://upload.wikimedia.org/wikipedia/commons/thumb/8/8a/USS_Essex_%28CV-9%29_in_Tokyo_Bay%2C_August_1945.jpg/320px-USS_Essex_%28CV-9%29_in_Tokyo_Bay%2C_August_1945.jpg' },
+      F: { name: 'Flamethrower', desc: 'M2 Flamethrower', img: 'https://upload.wikimedia.org/wikipedia/commons/thumb/4/4f/M2-2_Flamethrower.jpg/220px-M2-2_Flamethrower.jpg' },
+      G: { name: 'Garand M1', desc: 'Semi-Auto Rifle', img: 'https://upload.wikimedia.org/wikipedia/commons/thumb/e/e5/M1_Garand_rifle_-_USA_-_30-06_-_Arm%C3%A9museum.jpg/320px-M1_Garand_rifle_-_USA_-_30-06_-_Arm%C3%A9museum.jpg' },
+      H: { name: 'Hellcat F6F', desc: 'Naval Fighter', img: 'https://upload.wikimedia.org/wikipedia/commons/thumb/9/91/Grumman_F6F-3_Hellcat_of_VF-1_in_flight_over_California_%28USA%29%2C_1943.jpg/320px-Grumman_F6F-3_Hellcat_of_VF-1_in_flight_over_California_%28USA%29%2C_1943.jpg' },
+      I: { name: 'Iowa Battleship', desc: 'Fast Battleship', img: 'https://upload.wikimedia.org/wikipedia/commons/thumb/e/ea/BB61_Iowa_BB62_New_Jersey.jpg/320px-BB61_Iowa_BB62_New_Jersey.jpg' },
+      J: { name: 'Jeep', desc: 'Willys MB', img: 'https://upload.wikimedia.org/wikipedia/commons/thumb/4/42/Willys_MB_1942.jpg/320px-Willys_MB_1942.jpg' },
+      K: { name: 'Ka-Bar Knife', desc: 'Combat Knife', img: 'https://upload.wikimedia.org/wikipedia/commons/thumb/9/99/Usmc_kabar.jpg/320px-Usmc_kabar.jpg' },
+      L: { name: 'Liberty Ship', desc: 'Cargo Vessel', img: 'https://upload.wikimedia.org/wikipedia/commons/thumb/8/8e/SS_John_W._Brown.jpg/320px-SS_John_W._Brown.jpg' },
+      M: { name: 'M4 Sherman', desc: 'Medium Tank', img: 'https://upload.wikimedia.org/wikipedia/commons/thumb/5/5b/M4A1_Sherman_Tank_outside_the_National_World_War_II_Museum.jpg/320px-M4A1_Sherman_Tank_outside_the_National_World_War_II_Museum.jpg' },
+      N: { name: 'Norden Bombsight', desc: 'Precision Bombing', img: 'https://upload.wikimedia.org/wikipedia/commons/thumb/a/a9/Norden_bombsight.jpg/220px-Norden_bombsight.jpg' },
+      O: { name: 'Oscar Hunter', desc: 'P-47 Thunderbolt', img: 'https://upload.wikimedia.org/wikipedia/commons/thumb/8/8c/Republic_P-47D-40_Thunderbolt_44-95471.jpg/320px-Republic_P-47D-40_Thunderbolt_44-95471.jpg' },
+      P: { name: 'P-51 Mustang', desc: 'Long-Range Fighter', img: 'https://upload.wikimedia.org/wikipedia/commons/thumb/8/8a/375th_Fighter_Squadron_North_American_P-51D-5-NA_Mustang_44-13926.jpg/320px-375th_Fighter_Squadron_North_American_P-51D-5-NA_Mustang_44-13926.jpg' },
+      Q: { name: 'Queen Mary', desc: 'Troop Transport', img: 'https://upload.wikimedia.org/wikipedia/commons/thumb/1/13/RMS_Queen_Mary_Long_Beach_January_2011_view.jpg/320px-RMS_Queen_Mary_Long_Beach_January_2011_view.jpg' },
+      R: { name: 'Rocket Bazooka', desc: 'M1 Anti-Tank', img: 'https://upload.wikimedia.org/wikipedia/commons/thumb/6/6f/Bundesarchiv_Bild_101I-671-7483-29%2C_Reichsgebiet%2C_Soldat_mit_Panzerschreck.jpg/220px-Bundesarchiv_Bild_101I-671-7483-29%2C_Reichsgebiet%2C_Soldat_mit_Panzerschreck.jpg' },
+      S: { name: 'Springfield M1903', desc: 'Bolt-Action Rifle', img: 'https://upload.wikimedia.org/wikipedia/commons/thumb/9/9e/M1903-Springfield-Rifle.jpg/320px-M1903-Springfield-Rifle.jpg' },
+      T: { name: 'Thompson SMG', desc: 'Submachine Gun', img: 'https://upload.wikimedia.org/wikipedia/commons/thumb/9/93/Submachine_gun_M1928_Thompson.jpg/320px-Submachine_gun_M1928_Thompson.jpg' },
+      U: { name: 'U-boat Hunter', desc: 'Destroyer Escort', img: 'https://upload.wikimedia.org/wikipedia/commons/thumb/a/a5/USS_Slater_%28DE-766%29_underway_at_sea%2C_circa_in_1945.jpg/320px-USS_Slater_%28DE-766%29_underway_at_sea%2C_circa_in_1945.jpg' },
+      V: { name: 'Victory Ship', desc: 'Cargo Transport', img: 'https://upload.wikimedia.org/wikipedia/commons/thumb/5/5a/SS_Lane_Victory_Stern.jpg/320px-SS_Lane_Victory_Stern.jpg' },
+      W: { name: 'Wildcat F4F', desc: 'Naval Fighter', img: 'https://upload.wikimedia.org/wikipedia/commons/thumb/1/1c/F4F-3_NAS_Jax_1941_%28cropped%29.jpg/320px-F4F-3_NAS_Jax_1941_%28cropped%29.jpg' },
+      X: { name: 'XP-80', desc: 'First US Jet Fighter', img: 'https://upload.wikimedia.org/wikipedia/commons/thumb/8/87/Lockheed_XP-80_Shooting_Star.jpg/320px-Lockheed_XP-80_Shooting_Star.jpg' },
+      Y: { name: 'Yale BT-14', desc: 'Trainer Aircraft', img: 'https://upload.wikimedia.org/wikipedia/commons/thumb/8/82/North_American_BT-14_%28N1943%29_%28cropped%29.jpg/320px-North_American_BT-14_%28N1943%29_%28cropped%29.jpg' },
+      Z: { name: 'Zippo Tank', desc: 'Flame Sherman', img: 'https://upload.wikimedia.org/wikipedia/commons/thumb/e/e8/USMC_M4A3R3%2C_Iwo_Jima_1945.jpg/320px-USMC_M4A3R3%2C_Iwo_Jima_1945.jpg' }
+    };
+
+    // China Modern weapons
+    const chinaModern = {
+      A: { name: 'Anti-Ship DF-21D', desc: 'Carrier Killer Missile', img: 'https://upload.wikimedia.org/wikipedia/commons/thumb/6/65/DF-21A_TEL_-_Chinese_Military_Museum_Beijing.jpg/320px-DF-21A_TEL_-_Chinese_Military_Museum_Beijing.jpg' },
+      B: { name: 'Bomber H-6', desc: 'Strategic Bomber', img: 'https://upload.wikimedia.org/wikipedia/commons/thumb/0/0d/Xian_H-6.jpg/320px-Xian_H-6.jpg' },
+      C: { name: 'Chengdu J-20', desc: 'Stealth Fighter', img: 'https://upload.wikimedia.org/wikipedia/commons/thumb/6/66/J-20_at_Zhuhai_2016.jpg/320px-J-20_at_Zhuhai_2016.jpg' },
+      D: { name: 'DF-41 ICBM', desc: 'Nuclear Missile', img: 'https://upload.wikimedia.org/wikipedia/commons/thumb/8/8b/Dongfeng-41_intercontinental_ballistic_missile.jpg/320px-Dongfeng-41_intercontinental_ballistic_missile.jpg' },
+      E: { name: 'EW Systems', desc: 'Electronic Warfare', img: 'https://upload.wikimedia.org/wikipedia/commons/thumb/6/6c/Shaanxi_Y-9JB.jpg/320px-Shaanxi_Y-9JB.jpg' },
+      F: { name: 'Flanker J-11', desc: 'Air Superiority', img: 'https://upload.wikimedia.org/wikipedia/commons/thumb/a/a4/J-11B_fighter_%28cropped%29.jpg/320px-J-11B_fighter_%28cropped%29.jpg' },
+      G: { name: 'Guided Destroyer', desc: 'Type 052D Luyang', img: 'https://upload.wikimedia.org/wikipedia/commons/thumb/8/85/Luyang_III_%28Type_052D%29_Class_Destroyer.jpg/320px-Luyang_III_%28Type_052D%29_Class_Destroyer.jpg' },
+      H: { name: 'Harbin Z-19', desc: 'Attack Helicopter', img: 'https://upload.wikimedia.org/wikipedia/commons/thumb/5/55/Harbin_Z-19.jpg/320px-Harbin_Z-19.jpg' },
+      I: { name: 'Intercept HQ-9', desc: 'Air Defense System', img: 'https://upload.wikimedia.org/wikipedia/commons/thumb/c/c7/HQ-9.jpg/320px-HQ-9.jpg' },
+      J: { name: 'J-16 Fighter', desc: 'Multirole Fighter', img: 'https://upload.wikimedia.org/wikipedia/commons/thumb/9/9e/Shenyang_J-16.jpg/320px-Shenyang_J-16.jpg' },
+      K: { name: 'Kunming DDG', desc: 'Type 052D Destroyer', img: 'https://upload.wikimedia.org/wikipedia/commons/thumb/1/14/PLANS_Kunming_%28DDG-172%29.jpg/320px-PLANS_Kunming_%28DDG-172%29.jpg' },
+      L: { name: 'Liaoning Carrier', desc: 'Aircraft Carrier', img: 'https://upload.wikimedia.org/wikipedia/commons/thumb/f/fc/Aircraft_Carrier_Liaoning_CV-16.jpg/320px-Aircraft_Carrier_Liaoning_CV-16.jpg' },
+      M: { name: 'Missile DF-26', desc: 'Intermediate Range', img: 'https://upload.wikimedia.org/wikipedia/commons/thumb/5/5f/Dongfeng-26_mobile_launcher.jpg/320px-Dongfeng-26_mobile_launcher.jpg' },
+      N: { name: 'Nuclear Sub 094', desc: 'Ballistic Missile Sub', img: 'https://upload.wikimedia.org/wikipedia/commons/thumb/8/89/Type_094_Jin-class_ballistic_missile_submarine.jpg/320px-Type_094_Jin-class_ballistic_missile_submarine.jpg' },
+      O: { name: 'Overwatch KJ-500', desc: 'AWACS Aircraft', img: 'https://upload.wikimedia.org/wikipedia/commons/thumb/2/28/KJ-500.jpg/320px-KJ-500.jpg' },
+      P: { name: 'PL-15 Missile', desc: 'Air-to-Air Missile', img: 'https://upload.wikimedia.org/wikipedia/commons/thumb/b/b9/PL-15E_air-to-air_missiles.jpg/320px-PL-15E_air-to-air_missiles.jpg' },
+      Q: { name: 'Qing-class Sub', desc: 'Diesel Submarine', img: 'https://upload.wikimedia.org/wikipedia/commons/thumb/3/3a/Type_039A.jpg/320px-Type_039A.jpg' },
+      R: { name: 'Rocket PHL-03', desc: 'Multiple Rocket System', img: 'https://upload.wikimedia.org/wikipedia/commons/thumb/8/80/PHL-03_MRL.jpg/320px-PHL-03_MRL.jpg' },
+      S: { name: 'Shandong Carrier', desc: 'Domestic Carrier', img: 'https://upload.wikimedia.org/wikipedia/commons/thumb/8/88/Shandong_%28CV-17%29.jpg/320px-Shandong_%28CV-17%29.jpg' },
+      T: { name: 'Type 99 Tank', desc: 'Main Battle Tank', img: 'https://upload.wikimedia.org/wikipedia/commons/thumb/b/bc/ZTZ-99A_MBT_20170902.jpg/320px-ZTZ-99A_MBT_20170902.jpg' },
+      U: { name: 'UAV Wing Loong', desc: 'Combat Drone', img: 'https://upload.wikimedia.org/wikipedia/commons/thumb/c/c0/Wing_Loong_II.jpg/320px-Wing_Loong_II.jpg' },
+      V: { name: 'Vigorous J-15', desc: 'Carrier Fighter', img: 'https://upload.wikimedia.org/wikipedia/commons/thumb/9/9e/PLAN_Shenyang_J-15_carrier_fighter.jpg/320px-PLAN_Shenyang_J-15_carrier_fighter.jpg' },
+      W: { name: 'WZ-10 Helicopter', desc: 'Attack Helicopter', img: 'https://upload.wikimedia.org/wikipedia/commons/thumb/7/7c/CAIC_WZ-10.jpg/320px-CAIC_WZ-10.jpg' },
+      X: { name: 'Xian Y-20', desc: 'Heavy Transport', img: 'https://upload.wikimedia.org/wikipedia/commons/thumb/6/64/Xian_Y-20_%28cropped%29.jpg/320px-Xian_Y-20_%28cropped%29.jpg' },
+      Y: { name: 'Y-20 Kunpeng', desc: 'Strategic Airlifter', img: 'https://upload.wikimedia.org/wikipedia/commons/thumb/8/8b/Y-20_at_Zhuhai_2014.jpg/320px-Y-20_at_Zhuhai_2014.jpg' },
+      Z: { name: 'Z-20 Helicopter', desc: 'Utility Helicopter', img: 'https://upload.wikimedia.org/wikipedia/commons/thumb/3/3b/Z-20_utility_helicopter.jpg/320px-Z-20_utility_helicopter.jpg' }
+    };
+
+    // China WWII weapons (used by Chinese forces)
+    const chinaWWII = {
+      A: { name: 'Anti-Aircraft', desc: 'Bofors 40mm', img: 'https://upload.wikimedia.org/wikipedia/commons/thumb/e/e5/Bofors_gun_California.jpg/320px-Bofors_gun_California.jpg' },
+      B: { name: 'Broadsword Dao', desc: 'Dadao Big Saber', img: 'https://upload.wikimedia.org/wikipedia/commons/thumb/e/e4/Dadao_saber.jpg/320px-Dadao_saber.jpg' },
+      C: { name: 'Curtiss P-40', desc: 'Flying Tigers Fighter', img: 'https://upload.wikimedia.org/wikipedia/commons/thumb/9/91/Curtiss_P-40E_Warhawk_2_USAF.jpg/320px-Curtiss_P-40E_Warhawk_2_USAF.jpg' },
+      D: { name: 'Dadao Sword', desc: 'Big Saber', img: 'https://upload.wikimedia.org/wikipedia/commons/thumb/1/1a/29th_Route_Army_Big_Sword.jpg/220px-29th_Route_Army_Big_Sword.jpg' },
+      E: { name: 'Enfield Rifle', desc: 'Lee-Enfield No.4', img: 'https://upload.wikimedia.org/wikipedia/commons/thumb/1/14/Lee-Enfield_Mk_III_%28No_1_Mk_III%29_-_AM.032056.jpg/320px-Lee-Enfield_Mk_III_%28No_1_Mk_III%29_-_AM.032056.jpg' },
+      F: { name: 'Flying Tigers', desc: 'AVG P-40 Warhawks', img: 'https://upload.wikimedia.org/wikipedia/commons/thumb/4/4d/AVG_P-40s_Flying_Over_China.jpg/320px-AVG_P-40s_Flying_Over_China.jpg' },
+      G: { name: 'German Mauser', desc: 'C96 Pistol', img: 'https://upload.wikimedia.org/wikipedia/commons/thumb/8/8e/Mauser_C96_M1916_Red_9_7.jpg/320px-Mauser_C96_M1916_Red_9_7.jpg' },
+      H: { name: 'Hanyang 88', desc: 'Chinese Rifle', img: 'https://upload.wikimedia.org/wikipedia/commons/thumb/9/9e/Hanyang88.jpg/320px-Hanyang88.jpg' },
+      I: { name: 'Infantry Mortar', desc: '82mm Mortar', img: 'https://upload.wikimedia.org/wikipedia/commons/thumb/9/9d/82-PM-41.jpg/220px-82-PM-41.jpg' },
+      J: { name: 'Jing Fighter', desc: 'Soviet I-16 Polikarpov', img: 'https://upload.wikimedia.org/wikipedia/commons/thumb/5/5c/I16_10_2.jpg/320px-I16_10_2.jpg' },
+      K: { name: 'KMT Rifle', desc: 'Chiang Kai-shek Rifle', img: 'https://upload.wikimedia.org/wikipedia/commons/thumb/7/79/Chiang_Kai-shek_rifle.jpg/320px-Chiang_Kai-shek_rifle.jpg' },
+      L: { name: 'Light MG ZB-26', desc: 'Czech Machine Gun', img: 'https://upload.wikimedia.org/wikipedia/commons/thumb/a/a6/ZB_vz._26.jpg/320px-ZB_vz._26.jpg' },
+      M: { name: 'Mauser Pistol', desc: 'Broomhandle C96', img: 'https://upload.wikimedia.org/wikipedia/commons/thumb/d/d3/Mauser_C96_Sideview.jpg/320px-Mauser_C96_Sideview.jpg' },
+      N: { name: 'Nationalist Army', desc: 'NRA Soldiers', img: 'https://upload.wikimedia.org/wikipedia/commons/thumb/1/16/Chinese_soldiers_in_the_Second_Sino-Japanese_War.jpg/320px-Chinese_soldiers_in_the_Second_Sino-Japanese_War.jpg' },
+      O: { name: 'Ordnance QF', desc: 'British Field Gun', img: 'https://upload.wikimedia.org/wikipedia/commons/thumb/1/1d/Ordnance_QF_25_pounder_at_Nijmegen_1944.jpg/320px-Ordnance_QF_25_pounder_at_Nijmegen_1944.jpg' },
+      P: { name: 'P-40 Warhawk', desc: 'Flying Tigers Fighter', img: 'https://upload.wikimedia.org/wikipedia/commons/thumb/f/fc/P-40_Warhawk_nose.jpg/320px-P-40_Warhawk_nose.jpg' },
+      Q: { name: 'Qingdao Defense', desc: 'Coastal Artillery', img: 'https://upload.wikimedia.org/wikipedia/commons/thumb/8/8e/Japanese_troops_Battle_of_Qingdao.jpg/320px-Japanese_troops_Battle_of_Qingdao.jpg' },
+      R: { name: 'Red Army PPSh', desc: 'Soviet SMG', img: 'https://upload.wikimedia.org/wikipedia/commons/thumb/a/a1/PPSh-41_from_soviet.jpg/320px-PPSh-41_from_soviet.jpg' },
+      S: { name: 'Soviet T-26', desc: 'Light Tank', img: 'https://upload.wikimedia.org/wikipedia/commons/thumb/8/82/T-26_in_Kirovsk_war_museum.jpg/320px-T-26_in_Kirovsk_war_museum.jpg' },
+      T: { name: 'Thompson Gun', desc: 'Lend-Lease SMG', img: 'https://upload.wikimedia.org/wikipedia/commons/thumb/9/93/Submachine_gun_M1928_Thompson.jpg/320px-Submachine_gun_M1928_Thompson.jpg' },
+      U: { name: 'US Lend-Lease', desc: 'American Equipment', img: 'https://upload.wikimedia.org/wikipedia/commons/thumb/c/c4/M3_Stuart_tank.jpg/320px-M3_Stuart_tank.jpg' },
+      V: { name: 'Vultee P-66', desc: 'Fighter Aircraft', img: 'https://upload.wikimedia.org/wikipedia/commons/thumb/7/7e/Vultee_P-66_Vanguard_USAF.jpg/320px-Vultee_P-66_Vanguard_USAF.jpg' },
+      W: { name: 'Warhawk P-40E', desc: 'AVG Fighter', img: 'https://upload.wikimedia.org/wikipedia/commons/thumb/4/49/P-40E_Warhawk.jpg/320px-P-40E_Warhawk.jpg' },
+      X: { name: 'Xian Arsenal', desc: 'Rifle Production', img: 'https://upload.wikimedia.org/wikipedia/commons/thumb/2/26/China_factory_production.jpg/320px-China_factory_production.jpg' },
+      Y: { name: 'Yak Fighter', desc: 'Soviet Yak-9', img: 'https://upload.wikimedia.org/wikipedia/commons/thumb/5/5e/Yakovlev_Yak-9.jpg/320px-Yakovlev_Yak-9.jpg' },
+      Z: { name: 'ZB vz. 26', desc: 'Light Machine Gun', img: 'https://upload.wikimedia.org/wikipedia/commons/thumb/4/4b/NRA_soldier_with_ZB_vz._26.jpg/220px-NRA_soldier_with_ZB_vz._26.jpg' }
+    };
+
+    const particles = ['💥', '🔥', '⭐', '💫', '✨', '🎯', '🚀', '⚡'];
+    const prompt = document.getElementById('prompt');
+    const letterEl = document.getElementById('letter');
+    const wordEl = document.getElementById('word');
+    const modeLabel = document.getElementById('modeLabel');
+    const synth = window.speechSynthesis;
+
+    const btnUS = document.getElementById('btnUS');
+    const btnChina = document.getElementById('btnChina');
+    const btnModern = document.getElementById('btnModern');
+    const btnWWII = document.getElementById('btnWWII');
+
+    let country = 'us';
+    let era = 'modern';
+    let voice = null;
+
+    function loadVoices() {
+      const voices = synth.getVoices();
+      const englishVoices = voices.filter(v => v.lang.startsWith('en'));
+      voice =
+        englishVoices.find(v => v.name.includes('Enhanced')) ||
+        englishVoices.find(v => v.name.includes('Premium')) ||
+        englishVoices.find(v => v.name === 'Samantha') ||
+        englishVoices.find(v => v.lang === 'en-US') ||
+        englishVoices[0] || null;
+    }
+    loadVoices();
+    if (speechSynthesis.onvoiceschanged !== undefined) {
+      speechSynthesis.onvoiceschanged = loadVoices;
+    }
+
+    function getCurrentData() {
+      if (country === 'us') {
+        return era === 'modern' ? usModern : usWWII;
+      } else {
+        return era === 'modern' ? chinaModern : chinaWWII;
+      }
+    }
+
+    function updateModeLabel() {
+      const flag = country === 'us' ? '🇺🇸' : '🇨🇳';
+      const countryName = country === 'us' ? 'US' : 'China';
+      const eraName = era === 'modern' ? 'Modern' : 'WWII';
+      modeLabel.textContent = `${flag} ${countryName} ${eraName}`;
+    }
+
+    function showWeapon(key) {
+      const data = getCurrentData();
+      const info = data[key];
+      if (!info) return;
+
+      prompt.style.display = 'none';
+
+      letterEl.className = 'letter-display visible bg-' + key;
+      letterEl.innerHTML = key + '<img class="weapon-image" src="' + info.img + '" alt="' + info.name + '" onerror="this.style.display=\'none\'">';
+
+      letterEl.classList.remove('pop');
+      void letterEl.offsetWidth;
+      letterEl.classList.add('pop');
+
+      wordEl.innerHTML = info.name + '<br><span class="description">' + info.desc + '</span>';
+      wordEl.classList.add('visible');
+
+      // Particles
+      const rect = letterEl.getBoundingClientRect();
+      const cx = rect.left + rect.width / 2;
+      const cy = rect.top + rect.height / 2;
+      for (let i = 0; i < 8; i++) {
+        const p = document.createElement('div');
+        p.className = 'particle';
+        p.textContent = particles[Math.floor(Math.random() * particles.length)];
+        p.style.left = cx + 'px';
+        p.style.top = cy + 'px';
+        const angle = (Math.PI * 2 * i) / 8;
+        p.style.setProperty('--x', Math.cos(angle) * 120 + 'px');
+        p.style.setProperty('--y', Math.sin(angle) * 120 - 40 + 'px');
+        document.body.appendChild(p);
+        setTimeout(() => p.remove(), 800);
+      }
+
+      // Speech
+      synth.cancel();
+      const phrase = key + ' is for ' + info.name;
+      const utter = new SpeechSynthesisUtterance(phrase);
+      if (voice) utter.voice = voice;
+      utter.lang = 'en-US';
+      utter.rate = 0.9;
+      utter.pitch = 0.9;
+      synth.speak(utter);
+    }
+
+    // Country toggle
+    btnUS.addEventListener('click', () => {
+      country = 'us';
+      btnUS.classList.add('active');
+      btnChina.classList.remove('active');
+      updateModeLabel();
+      resetDisplay();
+    });
+
+    btnChina.addEventListener('click', () => {
+      country = 'china';
+      btnChina.classList.add('active');
+      btnUS.classList.remove('active');
+      updateModeLabel();
+      resetDisplay();
+    });
+
+    // Era toggle
+    btnModern.addEventListener('click', () => {
+      era = 'modern';
+      btnModern.classList.add('active');
+      btnWWII.classList.remove('active');
+      updateModeLabel();
+      resetDisplay();
+    });
+
+    btnWWII.addEventListener('click', () => {
+      era = 'wwii';
+      btnWWII.classList.add('active');
+      btnModern.classList.remove('active');
+      updateModeLabel();
+      resetDisplay();
+    });
+
+    function resetDisplay() {
+      letterEl.classList.remove('visible');
+      wordEl.classList.remove('visible');
+      prompt.style.display = 'block';
+    }
+
+    const allLetters = Object.keys(usModern);
+
+    document.addEventListener('keydown', function(e) {
+      e.preventDefault();
+      let key = e.key.toUpperCase();
+      if (!usModern[key]) {
+        key = allLetters[Math.floor(Math.random() * allLetters.length)];
+      }
+      showWeapon(key);
+    });
+
+    console.log('Weapon Systems A-Z loaded! Press any key. Toggle country/era in top-right.');
+  </script>
+</body>
+</html>

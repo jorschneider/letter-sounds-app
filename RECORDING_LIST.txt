@@ -1,0 +1,231 @@
+ENGLISH RECORDINGS (78 total)
+==============================
+Save as: a1.webm, a2.webm, a3.webm, etc. in audio/english/
+
+A1 - "A is for Apple"
+A2 - "A is for Airplane"
+A3 - "A is for Ant"
+
+B1 - "B is for Ball"
+B2 - "B is for Banana"
+B3 - "B is for Bear"
+
+C1 - "C is for Cat"
+C2 - "C is for Car"
+C3 - "C is for Cake"
+
+D1 - "D is for Dog"
+D2 - "D is for Duck"
+D3 - "D is for Door"
+
+E1 - "E is for Egg"
+E2 - "E is for Elephant"
+E3 - "E is for Eye"
+
+F1 - "F is for Fish"
+F2 - "F is for Flower"
+F3 - "F is for Frog"
+
+G1 - "G is for Grapes"
+G2 - "G is for Giraffe"
+G3 - "G is for Guitar"
+
+H1 - "H is for House"
+H2 - "H is for Horse"
+H3 - "H is for Hat"
+
+I1 - "I is for Ice cream"
+I2 - "I is for Island"
+I3 - "I is for Igloo"
+
+J1 - "J is for Juice"
+J2 - "J is for Jellyfish"
+J3 - "J is for Jacket"
+
+K1 - "K is for Kite"
+K2 - "K is for Kangaroo"
+K3 - "K is for Key"
+
+L1 - "L is for Lion"
+L2 - "L is for Lemon"
+L3 - "L is for Leaf"
+
+M1 - "M is for Moon"
+M2 - "M is for Monkey"
+M3 - "M is for Milk"
+
+N1 - "N is for Nose"
+N2 - "N is for Nest"
+N3 - "N is for Nut"
+
+O1 - "O is for Octopus"
+O2 - "O is for Orange"
+O3 - "O is for Owl"
+
+P1 - "P is for Pig"
+P2 - "P is for Panda"
+P3 - "P is for Pizza"
+
+Q1 - "Q is for Queen"
+Q2 - "Q is for Quilt"
+Q3 - "Q is for Question"
+
+R1 - "R is for Rainbow"
+R2 - "R is for Rabbit"
+R3 - "R is for Rain"
+
+S1 - "S is for Sun"
+S2 - "S is for Star"
+S3 - "S is for Snake"
+
+T1 - "T is for Turtle"
+T2 - "T is for Tiger"
+T3 - "T is for Tree"
+
+U1 - "U is for Umbrella"
+U2 - "U is for Unicorn"
+U3 - "U is for Up"
+
+V1 - "V is for Violin"
+V2 - "V is for Van"
+V3 - "V is for Volcano"
+
+W1 - "W is for Whale"
+W2 - "W is for Water"
+W3 - "W is for Watch"
+
+X1 - "X is for X-ray"
+X2 - "X is for Xylophone"
+X3 - "X is for Box"
+
+Y1 - "Y is for Yo-yo"
+Y2 - "Y is for Yellow"
+Y3 - "Y is for Yak"
+
+Z1 - "Z is for Zebra"
+Z2 - "Z is for Zoo"
+Z3 - "Z is for Zipper"
+
+
+CHINESE RECORDINGS (78 total)
+=============================
+Save as: a1.webm, a2.webm, a3.webm, etc. in audio/chinese/
+
+A1 - 爱 (ài) - love
+A2 - 阿姨 (āyí) - auntie
+A3 - 矮 (ǎi) - short
+
+B1 - 宝宝 (bǎobao) - baby
+B2 - 爸爸 (bàba) - daddy
+B3 - 冰 (bīng) - ice
+
+C1 - 草莓 (cǎoméi) - strawberry
+C2 - 车 (chē) - car
+C3 - 吃 (chī) - eat
+
+D1 - 大象 (dàxiàng) - elephant
+D2 - 灯 (dēng) - lamp
+D3 - 蛋 (dàn) - egg
+
+E1 - 鹅 (é) - goose
+E2 - 耳朵 (ěrduo) - ear
+E3 - 饿 (è) - hungry
+
+F1 - 飞机 (fēijī) - airplane
+F2 - 风 (fēng) - wind
+F3 - 房子 (fángzi) - house
+
+G1 - 狗 (gǒu) - dog
+G2 - 哥哥 (gēge) - older brother
+G3 - 果汁 (guǒzhī) - juice
+
+H1 - 花 (huā) - flower
+H2 - 火 (huǒ) - fire
+H3 - 海 (hǎi) - sea
+
+I1 - 一 (yī) - one
+I2 - 衣服 (yīfu) - clothes
+I3 - 椅子 (yǐzi) - chair
+
+J1 - 鸡 (jī) - chicken
+J2 - 姐姐 (jiějie) - older sister
+J3 - 脚 (jiǎo) - foot
+
+K1 - 哭 (kū) - cry
+K2 - 口 (kǒu) - mouth
+K3 - 快 (kuài) - fast
+
+L1 - 老虎 (lǎohǔ) - tiger
+L2 - 蓝色 (lánsè) - blue
+L3 - 梨 (lí) - pear
+
+M1 - 猫 (māo) - cat
+M2 - 妈妈 (māma) - mommy
+M3 - 米饭 (mǐfàn) - rice
+
+N1 - 鸟 (niǎo) - bird
+N2 - 牛 (niú) - cow
+N3 - 奶奶 (nǎinai) - grandma
+
+O1 - 喔 (ō) - oh!
+O2 - 藕 (ǒu) - lotus root
+O3 - 欧洲 (ōuzhōu) - Europe
+
+P1 - 苹果 (píngguǒ) - apple
+P2 - 葡萄 (pútao) - grape
+P3 - 跑 (pǎo) - run
+
+Q1 - 球 (qiú) - ball
+Q2 - 汽车 (qìchē) - car
+Q3 - 钱 (qián) - money
+
+R1 - 人 (rén) - person
+R2 - 热 (rè) - hot
+R3 - 日 (rì) - sun/day
+
+S1 - 水 (shuǐ) - water
+S2 - 书 (shū) - book
+S3 - 手 (shǒu) - hand
+
+T1 - 兔子 (tùzi) - rabbit
+T2 - 太阳 (tàiyáng) - sun
+T3 - 糖 (táng) - candy
+
+U1 - 乌龟 (wūguī) - turtle
+U2 - 乌云 (wūyún) - dark cloud
+U3 - 屋子 (wūzi) - room
+
+V1 - 鱼 (yú) - fish
+V2 - 雨 (yǔ) - rain
+V3 - 羽毛 (yǔmáo) - feather
+
+W1 - 王 (wáng) - king
+W2 - 碗 (wǎn) - bowl
+W3 - 袜子 (wàzi) - socks
+
+X1 - 西瓜 (xīguā) - watermelon
+X2 - 星星 (xīngxing) - star
+X3 - 鞋子 (xiézi) - shoes
+
+Y1 - 月亮 (yuèliang) - moon
+Y2 - 眼睛 (yǎnjing) - eye
+Y3 - 鸭子 (yāzi) - duck
+
+Z1 - 猪 (zhū) - pig
+Z2 - 桌子 (zhuōzi) - table
+Z3 - 纸 (zhǐ) - paper
+
+
+HOW TO RECORD
+=============
+Use the recording page at: https://letter-sounds-app.vercel.app/record.html
+
+Controls:
+- Spacebar: Start/stop recording
+- Arrow keys: Navigate between words
+- Toggle English/中文 at the top
+
+After recording all 78 words for a language, click "Download ZIP"
+to get all recordings, then unzip into the appropriate audio folder.
+
+TIP: Keep recordings short and clear. Speak slowly and warmly!

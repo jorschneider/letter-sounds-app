@@ -1,0 +1,411 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Letters">
+  <link rel="apple-touch-icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect fill='%23667eea' width='100' height='100' rx='20'/><text x='50' y='68' font-size='50' text-anchor='middle' fill='white' font-weight='bold'>ABC</text></svg>">
+  <title>Letter Sounds</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+      -webkit-touch-callout: none;
+      -webkit-user-select: none;
+      user-select: none;
+    }
+
+    html, body {
+      height: 100%;
+      overflow: hidden;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      display: flex;
+      flex-direction: column;
+      padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+    }
+
+    .toggle-btn {
+      position: absolute;
+      top: max(15px, env(safe-area-inset-top));
+      right: max(15px, env(safe-area-inset-right));
+      padding: 10px 18px;
+      border: none;
+      border-radius: 20px;
+      background: rgba(255,255,255,0.25);
+      color: white;
+      font-size: 16px;
+      font-weight: 600;
+      cursor: pointer;
+      z-index: 10;
+    }
+
+    /* Display Area */
+    .display {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      min-height: 0;
+    }
+
+    .letter-display {
+      width: min(50vw, 280px);
+      height: min(50vw, 280px);
+      border-radius: 40px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      font-size: min(30vw, 150px);
+      font-weight: 800;
+      color: white;
+      box-shadow: 0 10px 0 rgba(0,0,0,0.15), 0 20px 50px rgba(0,0,0,0.3);
+      opacity: 0;
+      transform: scale(0.5);
+      transition: opacity 0.15s ease, transform 0.15s ease;
+    }
+
+    .letter-display.visible {
+      opacity: 1;
+      transform: scale(1);
+    }
+
+    .letter-display.pop {
+      animation: pop 0.5s ease;
+    }
+
+    @keyframes pop {
+      0% { transform: scale(1); }
+      20% { transform: scale(1.15) rotate(-6deg); }
+      40% { transform: scale(1.1) rotate(6deg); }
+      60% { transform: scale(1.05) rotate(-3deg); }
+      100% { transform: scale(1) rotate(0deg); }
+    }
+
+    .emoji {
+      font-size: min(12vw, 60px);
+      margin-top: 5px;
+    }
+
+    .chinese-char {
+      font-size: min(15vw, 70px);
+    }
+
+    .word {
+      color: white;
+      font-size: min(6vw, 28px);
+      font-weight: 600;
+      margin-top: 15px;
+      text-align: center;
+      text-shadow: 2px 2px 8px rgba(0,0,0,0.3);
+      opacity: 0;
+      transition: opacity 0.15s ease;
+    }
+
+    .word.visible {
+      opacity: 1;
+    }
+
+    .pinyin {
+      font-size: min(5vw, 22px);
+      opacity: 0.9;
+    }
+
+    .prompt {
+      color: rgba(255,255,255,0.8);
+      font-size: min(5vw, 24px);
+      text-align: center;
+      animation: pulse 2s ease-in-out infinite;
+    }
+
+    @keyframes pulse {
+      0%, 100% { opacity: 0.7; }
+      50% { opacity: 1; }
+    }
+
+    /* Keyboard */
+    .keyboard {
+      padding: 8px;
+      padding-bottom: max(8px, env(safe-area-inset-bottom));
+      background: rgba(0,0,0,0.2);
+    }
+
+    .keyboard-row {
+      display: flex;
+      justify-content: center;
+      gap: 6px;
+      margin-bottom: 6px;
+    }
+
+    .keyboard-row:last-child {
+      margin-bottom: 0;
+    }
+
+    .key {
+      width: calc((100vw - 60px) / 10);
+      max-width: 60px;
+      aspect-ratio: 1;
+      border: none;
+      border-radius: 12px;
+      background: rgba(255,255,255,0.9);
+      color: #333;
+      font-size: min(5vw, 28px);
+      font-weight: 700;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 3px 0 rgba(0,0,0,0.2);
+      transition: transform 0.1s ease, box-shadow 0.1s ease;
+    }
+
+    .key:active {
+      transform: translateY(2px);
+      box-shadow: 0 1px 0 rgba(0,0,0,0.2);
+    }
+
+    .key.pressed {
+      background: #667eea;
+      color: white;
+    }
+
+    /* Particles */
+    .particle {
+      position: fixed;
+      pointer-events: none;
+      font-size: min(8vw, 30px);
+      z-index: 1000;
+      animation: fly 0.8s ease-out forwards;
+    }
+
+    @keyframes fly {
+      0% { opacity: 1; transform: translate(0, 0) scale(1); }
+      100% { opacity: 0; transform: translate(var(--x), var(--y)) scale(0.5); }
+    }
+
+    /* Colors */
+    .bg-A { background: #FF6B6B; } .bg-B { background: #4ECDC4; }
+    .bg-C { background: #45B7D1; } .bg-D { background: #96CEB4; }
+    .bg-E { background: #FFEAA7; color: #333; } .bg-F { background: #DDA0DD; }
+    .bg-G { background: #98D8C8; } .bg-H { background: #F7DC6F; color: #333; }
+    .bg-I { background: #BB8FCE; } .bg-J { background: #85C1E9; }
+    .bg-K { background: #F8B500; color: #333; } .bg-L { background: #00CED1; }
+    .bg-M { background: #FF7F50; } .bg-N { background: #9370DB; }
+    .bg-O { background: #20B2AA; } .bg-P { background: #FF69B4; }
+    .bg-Q { background: #8FBC8F; } .bg-R { background: #FF6347; }
+    .bg-S { background: #48D1CC; } .bg-T { background: #9966CC; }
+    .bg-U { background: #F4A460; } .bg-V { background: #00BFFF; }
+    .bg-W { background: #32CD32; } .bg-X { background: #FF4500; }
+    .bg-Y { background: #FFD700; color: #333; } .bg-Z { background: #1E90FF; }
+
+    /* Landscape adjustments */
+    @media (orientation: landscape) {
+      .letter-display {
+        width: min(35vh, 200px);
+        height: min(35vh, 200px);
+        font-size: min(20vh, 100px);
+        border-radius: 30px;
+      }
+      .emoji { font-size: min(8vh, 40px); }
+      .word { font-size: min(4vh, 22px); margin-top: 10px; }
+      .key {
+        width: calc((100vw - 80px) / 10);
+        max-width: 70px;
+      }
+      .keyboard { padding: 6px; }
+      .keyboard-row { gap: 5px; margin-bottom: 5px; }
+    }
+  </style>
+</head>
+<body>
+  <button class="toggle-btn" id="toggleLang">中文</button>
+
+  <div class="display">
+    <div class="prompt" id="prompt">Tap a letter!</div>
+    <div class="letter-display" id="letterDisplay"></div>
+    <div class="word" id="word"></div>
+  </div>
+
+  <div class="keyboard" id="keyboard"></div>
+
+  <script>
+    const englishData = {
+      A: { emoji: '🍎', word: 'Apple' }, B: { emoji: '🏀', word: 'Ball' },
+      C: { emoji: '🐱', word: 'Cat' }, D: { emoji: '🐕', word: 'Dog' },
+      E: { emoji: '🥚', word: 'Egg' }, F: { emoji: '🐟', word: 'Fish' },
+      G: { emoji: '🍇', word: 'Grapes' }, H: { emoji: '🏠', word: 'House' },
+      I: { emoji: '🍦', word: 'Ice cream' }, J: { emoji: '🧃', word: 'Juice' },
+      K: { emoji: '🪁', word: 'Kite' }, L: { emoji: '🦁', word: 'Lion' },
+      M: { emoji: '🌙', word: 'Moon' }, N: { emoji: '👃', word: 'Nose' },
+      O: { emoji: '🐙', word: 'Octopus' }, P: { emoji: '🐷', word: 'Pig' },
+      Q: { emoji: '👸', word: 'Queen' }, R: { emoji: '🌈', word: 'Rainbow' },
+      S: { emoji: '☀️', word: 'Sun' }, T: { emoji: '🐢', word: 'Turtle' },
+      U: { emoji: '☂️', word: 'Umbrella' }, V: { emoji: '🎻', word: 'Violin' },
+      W: { emoji: '🐋', word: 'Whale' }, X: { emoji: '🦴', word: 'X-ray' },
+      Y: { emoji: '🪀', word: 'Yo-yo' }, Z: { emoji: '🦓', word: 'Zebra' }
+    };
+
+    const chineseData = {
+      A: { emoji: '❤️', char: '爱', pinyin: 'ài', meaning: 'love' },
+      B: { emoji: '👶', char: '宝宝', pinyin: 'bǎobao', meaning: 'baby' },
+      C: { emoji: '🍓', char: '草莓', pinyin: 'cǎoméi', meaning: 'strawberry' },
+      D: { emoji: '🐘', char: '大象', pinyin: 'dàxiàng', meaning: 'elephant' },
+      E: { emoji: '🦢', char: '鹅', pinyin: 'é', meaning: 'goose' },
+      F: { emoji: '✈️', char: '飞机', pinyin: 'fēijī', meaning: 'airplane' },
+      G: { emoji: '🐕', char: '狗', pinyin: 'gǒu', meaning: 'dog' },
+      H: { emoji: '🌸', char: '花', pinyin: 'huā', meaning: 'flower' },
+      I: { emoji: '1️⃣', char: '一', pinyin: 'yī', meaning: 'one' },
+      J: { emoji: '🐔', char: '鸡', pinyin: 'jī', meaning: 'chicken' },
+      K: { emoji: '😢', char: '哭', pinyin: 'kū', meaning: 'cry' },
+      L: { emoji: '🐯', char: '老虎', pinyin: 'lǎohǔ', meaning: 'tiger' },
+      M: { emoji: '🐱', char: '猫', pinyin: 'māo', meaning: 'cat' },
+      N: { emoji: '🐦', char: '鸟', pinyin: 'niǎo', meaning: 'bird' },
+      O: { emoji: '😮', char: '喔', pinyin: 'ō', meaning: 'oh!' },
+      P: { emoji: '🍎', char: '苹果', pinyin: 'píngguǒ', meaning: 'apple' },
+      Q: { emoji: '🏀', char: '球', pinyin: 'qiú', meaning: 'ball' },
+      R: { emoji: '🧑', char: '人', pinyin: 'rén', meaning: 'person' },
+      S: { emoji: '💧', char: '水', pinyin: 'shuǐ', meaning: 'water' },
+      T: { emoji: '🐰', char: '兔子', pinyin: 'tùzi', meaning: 'rabbit' },
+      U: { emoji: '🐢', char: '乌龟', pinyin: 'wūguī', meaning: 'turtle' },
+      V: { emoji: '🐟', char: '鱼', pinyin: 'yú', meaning: 'fish' },
+      W: { emoji: '👑', char: '王', pinyin: 'wáng', meaning: 'king' },
+      X: { emoji: '🍉', char: '西瓜', pinyin: 'xīguā', meaning: 'watermelon' },
+      Y: { emoji: '🌙', char: '月亮', pinyin: 'yuèliang', meaning: 'moon' },
+      Z: { emoji: '🐷', char: '猪', pinyin: 'zhū', meaning: 'pig' }
+    };
+
+    const rows = [
+      ['Q','W','E','R','T','Y','U','I','O','P'],
+      ['A','S','D','F','G','H','J','K','L'],
+      ['Z','X','C','V','B','N','M']
+    ];
+
+    const particles = ['⭐', '✨', '🌟', '💫', '🎉', '❤️', '💛', '💚', '💙'];
+    let language = 'english';
+
+    const prompt = document.getElementById('prompt');
+    const letterDisplay = document.getElementById('letterDisplay');
+    const wordEl = document.getElementById('word');
+    const keyboard = document.getElementById('keyboard');
+    const toggleBtn = document.getElementById('toggleLang');
+    const synth = window.speechSynthesis;
+
+    let englishVoice = null;
+    let chineseVoice = null;
+
+    function loadVoices() {
+      const voices = synth.getVoices();
+      const en = voices.filter(v => v.lang.startsWith('en'));
+      englishVoice = en.find(v => v.name.includes('Enhanced')) || en.find(v => v.name === 'Samantha') || en[0];
+      const zh = voices.filter(v => v.lang.startsWith('zh'));
+      chineseVoice = zh.find(v => v.name.includes('Enhanced')) || zh.find(v => v.name.includes('Ting-Ting')) || zh[0];
+    }
+    loadVoices();
+    if (speechSynthesis.onvoiceschanged !== undefined) {
+      speechSynthesis.onvoiceschanged = loadVoices;
+    }
+
+    // Build keyboard
+    rows.forEach(row => {
+      const rowEl = document.createElement('div');
+      rowEl.className = 'keyboard-row';
+      row.forEach(letter => {
+        const key = document.createElement('button');
+        key.className = 'key';
+        key.textContent = letter;
+        key.addEventListener('touchstart', (e) => {
+          e.preventDefault();
+          pressKey(letter, key);
+        });
+        key.addEventListener('click', () => pressKey(letter, key));
+        rowEl.appendChild(key);
+      });
+      keyboard.appendChild(rowEl);
+    });
+
+    function pressKey(letter, keyEl) {
+      const data = language === 'english' ? englishData : chineseData;
+      const info = data[letter];
+
+      prompt.style.display = 'none';
+
+      // Update display
+      letterDisplay.className = 'letter-display visible bg-' + letter;
+      if (language === 'english') {
+        letterDisplay.innerHTML = letter + '<span class="emoji">' + info.emoji + '</span>';
+        wordEl.innerHTML = info.emoji + ' ' + info.word;
+      } else {
+        letterDisplay.innerHTML = '<span class="chinese-char">' + info.char + '</span><span class="emoji">' + info.emoji + '</span>';
+        wordEl.innerHTML = info.pinyin + '<br><span class="pinyin">' + info.meaning + '</span>';
+      }
+      wordEl.classList.add('visible');
+
+      // Animation
+      letterDisplay.classList.remove('pop');
+      void letterDisplay.offsetWidth;
+      letterDisplay.classList.add('pop');
+
+      keyEl.classList.add('pressed');
+      setTimeout(() => keyEl.classList.remove('pressed'), 200);
+
+      // Particles
+      const rect = letterDisplay.getBoundingClientRect();
+      const cx = rect.left + rect.width / 2;
+      const cy = rect.top + rect.height / 2;
+      for (let i = 0; i < 8; i++) {
+        const p = document.createElement('div');
+        p.className = 'particle';
+        p.textContent = particles[Math.floor(Math.random() * particles.length)];
+        p.style.left = cx + 'px';
+        p.style.top = cy + 'px';
+        const angle = (Math.PI * 2 * i) / 8;
+        p.style.setProperty('--x', Math.cos(angle) * 100 + 'px');
+        p.style.setProperty('--y', Math.sin(angle) * 100 - 30 + 'px');
+        document.body.appendChild(p);
+        setTimeout(() => p.remove(), 800);
+      }
+
+      // Audio
+      synth.cancel();
+      const audioFolder = language === 'english' ? 'audio/english' : 'audio/chinese';
+      const audioFile = `${audioFolder}/${letter.toLowerCase()}.webm`;
+      const audio = new Audio(audioFile);
+      audio.play().catch(() => {
+        // Fallback to TTS
+        if (language === 'english') {
+          const utter = new SpeechSynthesisUtterance(letter + ' is for ' + info.word);
+          if (englishVoice) utter.voice = englishVoice;
+          utter.rate = 0.95;
+          synth.speak(utter);
+        } else {
+          const utter = new SpeechSynthesisUtterance(info.char);
+          if (chineseVoice) utter.voice = chineseVoice;
+          utter.lang = 'zh-CN';
+          utter.rate = 0.85;
+          synth.speak(utter);
+        }
+      });
+    }
+
+    // Toggle language
+    toggleBtn.addEventListener('click', () => {
+      language = language === 'english' ? 'chinese' : 'english';
+      toggleBtn.textContent = language === 'english' ? '中文' : 'English';
+      prompt.textContent = language === 'english' ? 'Tap a letter!' : '点一个字母！';
+      prompt.style.display = 'block';
+      letterDisplay.classList.remove('visible');
+      wordEl.classList.remove('visible');
+    });
+  </script>
+</body>
+</html>
