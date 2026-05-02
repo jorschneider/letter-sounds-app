@@ -50,6 +50,17 @@
       transform: scale(0.95);
     }
 
+    /* Toddler-friendly auto-hide: fade out controls so a baby can't accidentally tap them */
+    body.hide-controls .toggle-btn,
+    body.hide-controls .record-mode-btn {
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.6s ease;
+    }
+    .toggle-btn, .record-mode-btn {
+      transition: opacity 0.3s ease, transform 0.15s ease, background 0.15s ease;
+    }
+
     .record-mode-btn.recording {
       background: #e74c3c;
       animation: pulse-record 1s infinite;
@@ -105,6 +116,50 @@
       height: 120px;
       border-radius: 16px;
       margin-bottom: 20px;
+    }
+
+    .modal-emoji {
+      font-size: 80px;
+      line-height: 1;
+      margin: 10px 0 20px;
+    }
+
+    .export-section {
+      margin-top: 25px;
+      padding-top: 20px;
+      border-top: 1px solid rgba(255,255,255,0.1);
+    }
+
+    .export-btn {
+      padding: 14px 28px;
+      border: none;
+      border-radius: 28px;
+      background: linear-gradient(135deg, #27ae60 0%, #2ecc71 100%);
+      color: white;
+      font-size: 16px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: transform 0.15s, opacity 0.2s;
+    }
+
+    .export-btn:hover { transform: translateY(-1px); }
+    .export-btn:active { transform: scale(0.97); }
+    .export-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+
+    .export-status {
+      margin-top: 14px;
+      font-size: 13px;
+      opacity: 0.85;
+      line-height: 1.5;
+      min-height: 1em;
+    }
+
+    .export-status code {
+      background: rgba(255,255,255,0.12);
+      padding: 2px 8px;
+      border-radius: 4px;
+      font-family: ui-monospace, Menlo, monospace;
+      font-size: 12px;
     }
 
     .record-btn-large {
@@ -203,6 +258,17 @@
       opacity: 0;
       transform: scale(0.5);
       transition: opacity 0.15s ease, transform 0.15s ease, background 0.15s ease;
+      gap: 12px;
+    }
+
+    @media (max-width: 500px) {
+      .letter-display {
+        width: 90vw;
+        height: 90vw;
+        max-width: 450px;
+        max-height: 450px;
+        border-radius: 40px;
+      }
     }
 
     .letter-display.visible {
@@ -223,22 +289,47 @@
     }
 
     .word-img {
-      width: 180px;
-      height: 180px;
+      width: 220px;
+      height: 220px;
       border-radius: 20px;
       object-fit: cover;
-      margin-top: 10px;
       box-shadow: 0 8px 25px rgba(0,0,0,0.3);
+      background: rgba(255,255,255,0.12);
+    }
+
+    .word-emoji {
+      font-size: 140px;
+      line-height: 1;
+      filter: drop-shadow(0 6px 14px rgba(0,0,0,0.25));
+    }
+
+    .count-emoji {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      align-items: center;
+      gap: 6px;
+      max-width: 360px;
+      font-size: 56px;
+      line-height: 1;
     }
 
     .chinese-char {
-      font-size: 50px;
-      margin-top: 5px;
+      font-size: 130px;
+      line-height: 1;
+      font-weight: 700;
     }
 
     .letter-only {
-      font-size: 100px;
+      font-size: 160px;
       line-height: 1;
+    }
+
+    .letter-only .lower {
+      font-size: 0.7em;
+      font-weight: 700;
+      opacity: 0.85;
+      margin-left: 0.05em;
     }
 
     .word {
@@ -317,7 +408,7 @@
       <h2>Record Your Voice</h2>
       <p class="subtitle">Your kids will hear YOU!</p>
       <div class="current-word" id="modalLetter">A</div>
-      <img class="word-img" id="modalImg" src="" alt="">
+      <div class="modal-emoji" id="modalEmoji">🍎</div>
       <div class="current-phrase" id="modalPhrase">"A is for Apple"</div>
       <button class="record-btn-large" id="modalRecordBtn">Record</button>
       <div class="nav-btns">
@@ -325,276 +416,308 @@
         <button class="nav-btn" id="modalNext">Next →</button>
       </div>
       <div class="progress-text" id="modalProgress">Word 1 of 78</div>
+      <div class="export-section">
+        <button class="export-btn" id="exportBtn">💾 Save to Site</button>
+        <div class="export-status" id="exportStatus"></div>
+      </div>
     </div>
   </div>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
 
   <script>
-    // English data - 3 words per letter with Unsplash stock photos
-    const englishData = {
+    // English data - photo with emoji fallback
+const englishData = {
       A: [
-        { word: 'Apple', img: 'https://images.unsplash.com/photo-1570913149827-d2ac84ab3f9a?w=200&h=200&fit=crop' },
-        { word: 'Airplane', img: 'https://images.unsplash.com/photo-1436491865332-7a61a109cc05?w=200&h=200&fit=crop' },
-        { word: 'Ant', img: 'https://images.unsplash.com/photo-1558642452-9d2a7deb7f62?w=200&h=200&fit=crop' }
+        { word: 'Apple', img: 'https://upload.wikimedia.org/wikipedia/commons/thumb/a/a6/Pink_lady_and_cross_section.jpg/500px-Pink_lady_and_cross_section.jpg', emoji: '🍎' },
+        { word: 'Airplane', img: 'https://upload.wikimedia.org/wikipedia/commons/thumb/3/36/United_Airlines_Boeing_777-200_Meulemans.jpg/500px-United_Airlines_Boeing_777-200_Meulemans.jpg', emoji: '✈️' },
+        { word: 'Ant', img: 'https://upload.wikimedia.org/wikipedia/commons/thumb/d/db/Red_Ant_-_March_2025.jpg/500px-Red_Ant_-_March_2025.jpg', emoji: '🐜' }
       ],
       B: [
-        { word: 'Ball', img: 'https://images.unsplash.com/photo-1553062407-98eeb64c6a62?w=200&h=200&fit=crop' },
-        { word: 'Banana', img: 'https://images.unsplash.com/photo-1571771894821-ce9b6c11b08e?w=200&h=200&fit=crop' },
-        { word: 'Bear', img: 'https://images.unsplash.com/photo-1530595467537-0b5996c41f2d?w=200&h=200&fit=crop' }
+        { word: 'Ball', img: 'https://upload.wikimedia.org/wikipedia/commons/thumb/c/ce/Many_balls.jpg/500px-Many_balls.jpg', emoji: '⚽' },
+        { word: 'Banana', img: 'https://upload.wikimedia.org/wikipedia/commons/d/de/Bananavarieties.jpg', emoji: '🍌' },
+        { word: 'Bear', img: 'https://upload.wikimedia.org/wikipedia/commons/thumb/9/9e/Ours_brun_parcanimalierpyrenees_1.jpg/500px-Ours_brun_parcanimalierpyrenees_1.jpg', emoji: '🐻' }
       ],
       C: [
-        { word: 'Cat', img: 'https://images.unsplash.com/photo-1514888286974-6c03e2ca1dba?w=200&h=200&fit=crop' },
-        { word: 'Car', img: 'https://images.unsplash.com/photo-1502877338535-766e1452684a?w=200&h=200&fit=crop' },
-        { word: 'Cake', img: 'https://images.unsplash.com/photo-1578985545062-69928b1d9587?w=200&h=200&fit=crop' }
+        { word: 'Cat', img: 'https://upload.wikimedia.org/wikipedia/commons/thumb/1/15/Cat_August_2010-4.jpg/500px-Cat_August_2010-4.jpg', emoji: '🐱' },
+        { word: 'Car', img: 'https://upload.wikimedia.org/wikipedia/commons/thumb/1/12/1925_Ford_Model_T_touring.jpg/500px-1925_Ford_Model_T_touring.jpg', emoji: '🚗' },
+        { word: 'Cake', img: 'https://upload.wikimedia.org/wikipedia/commons/thumb/0/04/Pound_layer_cake.jpg/500px-Pound_layer_cake.jpg', emoji: '🎂' }
       ],
       D: [
-        { word: 'Dog', img: 'https://images.unsplash.com/photo-1587300003388-59208cc962cb?w=200&h=200&fit=crop' },
-        { word: 'Duck', img: 'https://images.unsplash.com/photo-1459682687441-7761439a709d?w=200&h=200&fit=crop' },
-        { word: 'Door', img: 'https://images.unsplash.com/photo-1558618666-fcd25c85cd64?w=200&h=200&fit=crop' }
+        { word: 'Dog', img: 'https://upload.wikimedia.org/wikipedia/commons/thumb/7/7a/Huskiesatrest.jpg/500px-Huskiesatrest.jpg', emoji: '🐶' },
+        { word: 'Duck', img: 'https://upload.wikimedia.org/wikipedia/commons/thumb/b/bf/Bucephala-albeola-010.jpg/500px-Bucephala-albeola-010.jpg', emoji: '🦆' },
+        { word: 'Door', img: 'https://upload.wikimedia.org/wikipedia/commons/thumb/f/fe/L-door.png/500px-L-door.png', emoji: '🚪' }
       ],
       E: [
-        { word: 'Egg', img: 'https://images.unsplash.com/photo-1498654077810-12c21d4d6dc3?w=200&h=200&fit=crop' },
-        { word: 'Elephant', img: 'https://images.unsplash.com/photo-1564760055775-d63b17a55c44?w=200&h=200&fit=crop' },
-        { word: 'Eye', img: 'https://images.unsplash.com/photo-1494869042583-f6c911f04b4c?w=200&h=200&fit=crop' }
+        { word: 'Egg', img: 'https://upload.wikimedia.org/wikipedia/commons/thumb/5/54/Adolphe_Millot_oeufs-fixed.jpg/500px-Adolphe_Millot_oeufs-fixed.jpg', emoji: '🥚' },
+        { word: 'Elephant', img: 'https://upload.wikimedia.org/wikipedia/commons/thumb/3/37/African_Bush_Elephant.jpg/500px-African_Bush_Elephant.jpg', emoji: '🐘' },
+        { word: 'Eye', img: 'https://upload.wikimedia.org/wikipedia/commons/thumb/8/8f/Human_eye_with_blood_vessels.jpg/500px-Human_eye_with_blood_vessels.jpg', emoji: '👁️' }
       ],
       F: [
-        { word: 'Fish', img: 'https://images.unsplash.com/photo-1522069169874-c58ec4b76be5?w=200&h=200&fit=crop' },
-        { word: 'Flower', img: 'https://images.unsplash.com/photo-1490750967868-88aa4486c946?w=200&h=200&fit=crop' },
-        { word: 'Frog', img: 'https://images.unsplash.com/photo-1474511320723-9a56873571b7?w=200&h=200&fit=crop' }
+        { word: 'Fish', img: 'https://upload.wikimedia.org/wikipedia/commons/thumb/7/7f/Balantiocheilos_melanopterus_-_Karlsruhe_Zoo_02_%28cropped%29.jpg/500px-Balantiocheilos_melanopterus_-_Karlsruhe_Zoo_02_%28cropped%29.jpg', emoji: '🐟' },
+        { word: 'Flower', img: 'https://upload.wikimedia.org/wikipedia/commons/thumb/3/38/Magnolia_grandiflora_-_flower_1.jpg/500px-Magnolia_grandiflora_-_flower_1.jpg', emoji: '🌸' },
+        { word: 'Frog', img: 'https://upload.wikimedia.org/wikipedia/commons/thumb/f/f5/Red-eyed_Leaf_Frog_%2849661076226%29.jpg/500px-Red-eyed_Leaf_Frog_%2849661076226%29.jpg', emoji: '🐸' }
       ],
       G: [
-        { word: 'Grapes', img: 'https://images.unsplash.com/photo-1537640538966-79f369143f8f?w=200&h=200&fit=crop' },
-        { word: 'Giraffe', img: 'https://images.unsplash.com/photo-1547721064-da6cfb341d50?w=200&h=200&fit=crop' },
-        { word: 'Guitar', img: 'https://images.unsplash.com/photo-1510915361894-db8b60106cb1?w=200&h=200&fit=crop' }
+        { word: 'Grapes', img: 'https://upload.wikimedia.org/wikipedia/commons/thumb/5/53/Grapes%2C_Rostov-on-Don%2C_Russia.jpg/500px-Grapes%2C_Rostov-on-Don%2C_Russia.jpg', emoji: '🍇' },
+        { word: 'Giraffe', img: 'https://upload.wikimedia.org/wikipedia/commons/thumb/9/9e/Giraffe_Mikumi_National_Park.jpg/500px-Giraffe_Mikumi_National_Park.jpg', emoji: '🦒' },
+        { word: 'Guitar', img: 'https://upload.wikimedia.org/wikipedia/commons/thumb/4/45/GuitareClassique5.png/500px-GuitareClassique5.png', emoji: '🎸' }
       ],
       H: [
-        { word: 'House', img: 'https://images.unsplash.com/photo-1518780664697-55e3ad937233?w=200&h=200&fit=crop' },
-        { word: 'Horse', img: 'https://images.unsplash.com/photo-1553284965-83fd3e82fa5a?w=200&h=200&fit=crop' },
-        { word: 'Hat', img: 'https://images.unsplash.com/photo-1521369909029-2afed882baee?w=200&h=200&fit=crop' }
+        { word: 'House', img: 'https://upload.wikimedia.org/wikipedia/commons/thumb/1/1b/Katsura_Imperial_Villa_in_Spring.jpg/500px-Katsura_Imperial_Villa_in_Spring.jpg', emoji: '🏠' },
+        { word: 'Horse', img: 'https://upload.wikimedia.org/wikipedia/commons/thumb/8/8c/Horse_007.jpg/500px-Horse_007.jpg', emoji: '🐴' },
+        { word: 'Hat', img: 'https://upload.wikimedia.org/wikipedia/commons/thumb/c/cd/Chapeaux_en_peau_de_castor.jpg/500px-Chapeaux_en_peau_de_castor.jpg', emoji: '🎩' }
       ],
       I: [
-        { word: 'Ice cream', img: 'https://images.unsplash.com/photo-1497034825429-c343d7c6a68f?w=200&h=200&fit=crop' },
-        { word: 'Island', img: 'https://images.unsplash.com/photo-1559128010-7c1ad6e1b6a5?w=200&h=200&fit=crop' },
-        { word: 'Igloo', img: 'https://images.unsplash.com/photo-1551524559-8af4e6624178?w=200&h=200&fit=crop' }
+        { word: 'Ice cream', img: 'https://upload.wikimedia.org/wikipedia/commons/thumb/2/2e/Ice_cream_with_whipped_cream%2C_chocolate_syrup%2C_and_a_wafer_%28cropped%29.jpg/500px-Ice_cream_with_whipped_cream%2C_chocolate_syrup%2C_and_a_wafer_%28cropped%29.jpg', emoji: '🍦' },
+        { word: 'Island', img: 'https://upload.wikimedia.org/wikipedia/commons/thumb/6/6b/Hawaje-NoRedLine.jpg/500px-Hawaje-NoRedLine.jpg', emoji: '🏝️' },
+        { word: 'Igloo', img: 'https://upload.wikimedia.org/wikipedia/commons/thumb/7/75/Igloos.jpg/500px-Igloos.jpg', emoji: '⛄' }
       ],
       J: [
-        { word: 'Juice', img: 'https://images.unsplash.com/photo-1621506289937-a8e4df240d0b?w=200&h=200&fit=crop' },
-        { word: 'Jellyfish', img: 'https://images.unsplash.com/photo-1545671913-b89ac1b4ac10?w=200&h=200&fit=crop' },
-        { word: 'Jacket', img: 'https://images.unsplash.com/photo-1551028719-00167b16eac5?w=200&h=200&fit=crop' }
+        { word: 'Juice', img: 'https://upload.wikimedia.org/wikipedia/commons/thumb/f/fd/Orange_juice_1.jpg/500px-Orange_juice_1.jpg', emoji: '🧃' },
+        { word: 'Jellyfish', img: 'https://upload.wikimedia.org/wikipedia/commons/thumb/4/44/Jelly_cc11.jpg/500px-Jelly_cc11.jpg', emoji: '🪼' },
+        { word: 'Jacket', img: 'https://upload.wikimedia.org/wikipedia/commons/thumb/3/3e/Jacket2-1.jpg/500px-Jacket2-1.jpg', emoji: '🧥' }
       ],
       K: [
-        { word: 'Kite', img: 'https://images.unsplash.com/photo-1601933552416-0e9ec6094072?w=200&h=200&fit=crop' },
-        { word: 'Kangaroo', img: 'https://images.unsplash.com/photo-1574870111867-089730e5a72b?w=200&h=200&fit=crop' },
-        { word: 'Key', img: 'https://images.unsplash.com/photo-1558618666-fcd25c85cd64?w=200&h=200&fit=crop' }
+        { word: 'Kite', img: 'https://upload.wikimedia.org/wikipedia/commons/thumb/9/96/Kitesflying.jpg/500px-Kitesflying.jpg', emoji: '🪁' },
+        { word: 'Kangaroo', img: 'https://upload.wikimedia.org/wikipedia/commons/thumb/d/df/Forester_kangaroo_%28Macropus_giganteus_tasmaniensis%29_juvenile_hopping_Esk_Valley.jpg/500px-Forester_kangaroo_%28Macropus_giganteus_tasmaniensis%29_juvenile_hopping_Esk_Valley.jpg', emoji: '🦘' },
+        { word: 'Key', img: 'https://upload.wikimedia.org/wikipedia/commons/6/60/Solex_99_30_padlock_with_keys_%28DSCF2659%29.jpg', emoji: '🔑' }
       ],
       L: [
-        { word: 'Lion', img: 'https://images.unsplash.com/photo-1546182990-dffeafbe841d?w=200&h=200&fit=crop' },
-        { word: 'Lemon', img: 'https://images.unsplash.com/photo-1582087463261-ddea03f80f9e?w=200&h=200&fit=crop' },
-        { word: 'Leaf', img: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=200&h=200&fit=crop' }
+        { word: 'Lion', img: 'https://upload.wikimedia.org/wikipedia/commons/thumb/a/a6/020_The_lion_king_Snyggve_in_the_Serengeti_National_Park_Photo_by_Giles_Laurent.jpg/500px-020_The_lion_king_Snyggve_in_the_Serengeti_National_Park_Photo_by_Giles_Laurent.jpg', emoji: '🦁' },
+        { word: 'Lemon', img: 'https://upload.wikimedia.org/wikipedia/commons/thumb/e/e4/P1030323.JPG/500px-P1030323.JPG', emoji: '🍋' },
+        { word: 'Leaf', img: 'https://upload.wikimedia.org/wikipedia/commons/thumb/c/c7/Lisc_lipy.jpg/500px-Lisc_lipy.jpg', emoji: '🍃' }
       ],
       M: [
-        { word: 'Moon', img: 'https://images.unsplash.com/photo-1532693322450-2cb5c511067d?w=200&h=200&fit=crop' },
-        { word: 'Monkey', img: 'https://images.unsplash.com/photo-1540573133985-87b6da6d54a9?w=200&h=200&fit=crop' },
-        { word: 'Milk', img: 'https://images.unsplash.com/photo-1563636619-e9143da7973b?w=200&h=200&fit=crop' }
+        { word: 'Moon', img: 'https://upload.wikimedia.org/wikipedia/commons/thumb/e/e1/FullMoon2010.jpg/500px-FullMoon2010.jpg', emoji: '🌙' },
+        { word: 'Monkey', img: 'https://upload.wikimedia.org/wikipedia/commons/thumb/d/dc/BrownSpiderMonkey_%28edit2%29.jpg/500px-BrownSpiderMonkey_%28edit2%29.jpg', emoji: '🐵' },
+        { word: 'Milk', img: 'https://upload.wikimedia.org/wikipedia/commons/thumb/a/a5/Glass_of_Milk_%2833657535532%29.jpg/500px-Glass_of_Milk_%2833657535532%29.jpg', emoji: '🥛' }
       ],
       N: [
-        { word: 'Nose', img: 'https://images.unsplash.com/photo-1516473344391-802d86833959?w=200&h=200&fit=crop' },
-        { word: 'Nest', img: 'https://images.unsplash.com/photo-1520808663317-647b476a81b9?w=200&h=200&fit=crop' },
-        { word: 'Nut', img: 'https://images.unsplash.com/photo-1508061253366-f7da158b6d46?w=200&h=200&fit=crop' }
+        { word: 'Nose', img: 'https://upload.wikimedia.org/wikipedia/commons/d/d8/Fort_Ross_Elena_wearing_Traditional_Russian_Costume_%28cropped%29.jpg', emoji: '👃' },
+        { word: 'Nest', img: 'https://upload.wikimedia.org/wikipedia/commons/thumb/6/64/Acrocephalus_arundinaceus_nest_%28cropped%29.jpg/500px-Acrocephalus_arundinaceus_nest_%28cropped%29.jpg', emoji: '🪺' },
+        { word: 'Nut', img: null, emoji: '🥜' }
       ],
       O: [
-        { word: 'Octopus', img: 'https://images.unsplash.com/photo-1545671913-b89ac1b4ac10?w=200&h=200&fit=crop' },
-        { word: 'Orange', img: 'https://images.unsplash.com/photo-1547514701-42782101795e?w=200&h=200&fit=crop' },
-        { word: 'Owl', img: 'https://images.unsplash.com/photo-1543549790-8b5f4a028cfb?w=200&h=200&fit=crop' }
+        { word: 'Octopus', img: 'https://upload.wikimedia.org/wikipedia/commons/thumb/5/57/Octopus2.jpg/500px-Octopus2.jpg', emoji: '🐙' },
+        { word: 'Orange', img: 'https://upload.wikimedia.org/wikipedia/commons/thumb/e/e3/Oranges_-_whole-halved-segment.jpg/500px-Oranges_-_whole-halved-segment.jpg', emoji: '🍊' },
+        { word: 'Owl', img: 'https://upload.wikimedia.org/wikipedia/commons/thumb/5/56/Bubo_bubo_sibiricus_-_01.JPG/500px-Bubo_bubo_sibiricus_-_01.JPG', emoji: '🦉' }
       ],
       P: [
-        { word: 'Pig', img: 'https://images.unsplash.com/photo-1516467508483-a7212febe31a?w=200&h=200&fit=crop' },
-        { word: 'Panda', img: 'https://images.unsplash.com/photo-1564349683136-77e08dba1ef7?w=200&h=200&fit=crop' },
-        { word: 'Pizza', img: 'https://images.unsplash.com/photo-1565299624946-b28f40a0ae38?w=200&h=200&fit=crop' }
+        { word: 'Pig', img: 'https://upload.wikimedia.org/wikipedia/commons/thumb/3/3e/Pig_farm_Vampula_1.jpg/500px-Pig_farm_Vampula_1.jpg', emoji: '🐷' },
+        { word: 'Panda', img: 'https://upload.wikimedia.org/wikipedia/commons/thumb/0/0f/Grosser_Panda.JPG/500px-Grosser_Panda.JPG', emoji: '🐼' },
+        { word: 'Pizza', img: 'https://upload.wikimedia.org/wikipedia/commons/thumb/9/91/Pizza-3007395.jpg/500px-Pizza-3007395.jpg', emoji: '🍕' }
       ],
       Q: [
-        { word: 'Queen', img: 'https://images.unsplash.com/photo-1578662996442-48f60103fc96?w=200&h=200&fit=crop' },
-        { word: 'Quilt', img: 'https://images.unsplash.com/photo-1555041469-a586c61ea9bc?w=200&h=200&fit=crop' },
-        { word: 'Question', img: 'https://images.unsplash.com/photo-1484069560501-87d72b0c3669?w=200&h=200&fit=crop' }
+        { word: 'Queen', img: 'https://upload.wikimedia.org/wikipedia/commons/thumb/5/5e/Margaret_of_Denmark%2C_Norway_%26_Sweden_%281389%29_effigy_2010_%281%29.jpg/500px-Margaret_of_Denmark%2C_Norway_%26_Sweden_%281389%29_effigy_2010_%281%29.jpg', emoji: '👑' },
+        { word: 'Quilt', img: 'https://upload.wikimedia.org/wikipedia/commons/thumb/5/53/Russellquilter.jpg/500px-Russellquilter.jpg', emoji: '🛏️' },
+        { word: 'Question', img: null, emoji: '❓' }
       ],
       R: [
-        { word: 'Rainbow', img: 'https://images.unsplash.com/photo-1507400492013-162706c8c05e?w=200&h=200&fit=crop' },
-        { word: 'Rabbit', img: 'https://images.unsplash.com/photo-1585110396000-c9ffd4e4b308?w=200&h=200&fit=crop' },
-        { word: 'Rain', img: 'https://images.unsplash.com/photo-1515694346937-94d85e41e6f0?w=200&h=200&fit=crop' }
+        { word: 'Rainbow', img: 'https://upload.wikimedia.org/wikipedia/commons/thumb/5/5c/Double-alaskan-rainbow.jpg/500px-Double-alaskan-rainbow.jpg', emoji: '🌈' },
+        { word: 'Rabbit', img: 'https://upload.wikimedia.org/wikipedia/commons/thumb/1/1f/Oryctolagus_cuniculus_Rcdo.jpg/500px-Oryctolagus_cuniculus_Rcdo.jpg', emoji: '🐰' },
+        { word: 'Rain', img: 'https://upload.wikimedia.org/wikipedia/commons/thumb/6/65/Hard_rain_on_a_roof.jpg/500px-Hard_rain_on_a_roof.jpg', emoji: '🌧️' }
       ],
       S: [
-        { word: 'Sun', img: 'https://images.unsplash.com/photo-1506905925346-21bda4d32df4?w=200&h=200&fit=crop' },
-        { word: 'Star', img: 'https://images.unsplash.com/photo-1419242902214-272b3f66ee7a?w=200&h=200&fit=crop' },
-        { word: 'Snake', img: 'https://images.unsplash.com/photo-1531386151447-fd76ad50012f?w=200&h=200&fit=crop' }
+        { word: 'Sun', img: 'https://upload.wikimedia.org/wikipedia/commons/thumb/8/83/The_Sun_in_white_light.jpg/500px-The_Sun_in_white_light.jpg', emoji: '☀️' },
+        { word: 'Star', img: null, emoji: '⭐' },
+        { word: 'Snake', img: 'https://upload.wikimedia.org/wikipedia/commons/thumb/6/60/Trimeresurus_sabahi_fucatus%2C_Banded_pit_viper_-_Takua_Pa_District%2C_Phang-nga_Province_%2846710893582%29.jpg/500px-Trimeresurus_sabahi_fucatus%2C_Banded_pit_viper_-_Takua_Pa_District%2C_Phang-nga_Province_%2846710893582%29.jpg', emoji: '🐍' }
       ],
       T: [
-        { word: 'Turtle', img: 'https://images.unsplash.com/photo-1437622368342-7a3d73a34c8f?w=200&h=200&fit=crop' },
-        { word: 'Tiger', img: 'https://images.unsplash.com/photo-1561731216-c3a4d99437d5?w=200&h=200&fit=crop' },
-        { word: 'Tree', img: 'https://images.unsplash.com/photo-1502082553048-f009c37129b9?w=200&h=200&fit=crop' }
+        { word: 'Turtle', img: 'https://upload.wikimedia.org/wikipedia/commons/thumb/2/21/Turtle_diversity.jpg/500px-Turtle_diversity.jpg', emoji: '🐢' },
+        { word: 'Tiger', img: 'https://upload.wikimedia.org/wikipedia/commons/thumb/b/b0/Bengal_tiger_%28Panthera_tigris_tigris%29_female_3_crop.jpg/500px-Bengal_tiger_%28Panthera_tigris_tigris%29_female_3_crop.jpg', emoji: '🐯' },
+        { word: 'Tree', img: 'https://upload.wikimedia.org/wikipedia/commons/thumb/7/7f/Usamljeni_jasen_-_panoramio_%28cropped%29.jpg/500px-Usamljeni_jasen_-_panoramio_%28cropped%29.jpg', emoji: '🌳' }
       ],
       U: [
-        { word: 'Umbrella', img: 'https://images.unsplash.com/photo-1534309466160-70b22cc6252c?w=200&h=200&fit=crop' },
-        { word: 'Unicorn', img: 'https://images.unsplash.com/photo-1531081761252-a57d8dce5c35?w=200&h=200&fit=crop' },
-        { word: 'Up', img: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=200&h=200&fit=crop' }
+        { word: 'Umbrella', img: 'https://upload.wikimedia.org/wikipedia/commons/thumb/8/87/M0354_000727-005_1.jpg/500px-M0354_000727-005_1.jpg', emoji: '☂️' },
+        { word: 'Unicorn', img: 'https://upload.wikimedia.org/wikipedia/commons/thumb/7/70/Oftheunicorn.jpg/500px-Oftheunicorn.jpg', emoji: '🦄' },
+        { word: 'Up', img: 'https://upload.wikimedia.org/wikipedia/commons/thumb/8/8a/2006_Ojiya_balloon_festival_011.jpg/500px-2006_Ojiya_balloon_festival_011.jpg', emoji: '⬆️' }
       ],
       V: [
-        { word: 'Violin', img: 'https://images.unsplash.com/photo-1612225330812-01a9c6b355ec?w=200&h=200&fit=crop' },
-        { word: 'Van', img: 'https://images.unsplash.com/photo-1469854523086-cc02fe5d8800?w=200&h=200&fit=crop' },
-        { word: 'Volcano', img: 'https://images.unsplash.com/photo-1562115119-1c8d0d8ad2ca?w=200&h=200&fit=crop' }
+        { word: 'Violin', img: 'https://upload.wikimedia.org/wikipedia/commons/thumb/1/1b/Violin_VL100.png/500px-Violin_VL100.png', emoji: '🎻' },
+        { word: 'Van', img: 'https://upload.wikimedia.org/wikipedia/commons/thumb/1/1a/2018_Ford_Transit_Custom_300_Base_2.0_facelift.jpg/500px-2018_Ford_Transit_Custom_300_Base_2.0_facelift.jpg', emoji: '🚐' },
+        { word: 'Volcano', img: 'https://upload.wikimedia.org/wikipedia/commons/thumb/4/48/Augustine_volcano_Jan_24_2006_-_Cyrus_Read.jpg/500px-Augustine_volcano_Jan_24_2006_-_Cyrus_Read.jpg', emoji: '🌋' }
       ],
       W: [
-        { word: 'Whale', img: 'https://images.unsplash.com/photo-1568430462989-44163eb1752f?w=200&h=200&fit=crop' },
-        { word: 'Water', img: 'https://images.unsplash.com/photo-1548839140-29a749e1cf4d?w=200&h=200&fit=crop' },
-        { word: 'Watch', img: 'https://images.unsplash.com/photo-1524592094714-0f0654e20314?w=200&h=200&fit=crop' }
+        { word: 'Whale', img: 'https://upload.wikimedia.org/wikipedia/commons/thumb/e/e2/Southern_right_whale.jpg/500px-Southern_right_whale.jpg', emoji: '🐳' },
+        { word: 'Water', img: null, emoji: '💧' },
+        { word: 'Watch', img: 'https://upload.wikimedia.org/wikipedia/commons/thumb/c/cd/Casio_OCEANUS_OCW-S1350PC-1AJR_01.JPG/500px-Casio_OCEANUS_OCW-S1350PC-1AJR_01.JPG', emoji: '⌚' }
       ],
       X: [
-        { word: 'X-ray', img: 'https://images.unsplash.com/photo-1559757175-5700dde675bc?w=200&h=200&fit=crop' },
-        { word: 'Xylophone', img: 'https://images.unsplash.com/photo-1520523839897-bd0b52f945a0?w=200&h=200&fit=crop' },
-        { word: 'Box', img: 'https://images.unsplash.com/photo-1607166452427-7e4477079cb9?w=200&h=200&fit=crop' }
+        { word: 'X-ray', img: 'https://upload.wikimedia.org/wikipedia/commons/thumb/9/9a/Color_X-ray_photogram.jpg/500px-Color_X-ray_photogram.jpg', emoji: '🦴' },
+        { word: 'Xylophone', img: null, emoji: '🎼' },
+        { word: 'Box', img: 'https://upload.wikimedia.org/wikipedia/commons/thumb/e/eb/Box.agr.jpg/500px-Box.agr.jpg', emoji: '📦' }
       ],
       Y: [
-        { word: 'Yo-yo', img: 'https://images.unsplash.com/photo-1558618666-fcd25c85cd64?w=200&h=200&fit=crop' },
-        { word: 'Yellow', img: 'https://images.unsplash.com/photo-1470252649378-9c29740c9fa8?w=200&h=200&fit=crop' },
-        { word: 'Yak', img: 'https://images.unsplash.com/photo-1562953842-188d02e2b7eb?w=200&h=200&fit=crop' }
+        { word: 'Yo-yo', img: 'https://upload.wikimedia.org/wikipedia/commons/thumb/2/24/Yo-Yo-Plastic-Toy-Green.jpg/500px-Yo-Yo-Plastic-Toy-Green.jpg', emoji: '🪀' },
+        { word: 'Yellow', img: 'https://upload.wikimedia.org/wikipedia/commons/thumb/d/d5/Cornwall_Daffodils.jpg/500px-Cornwall_Daffodils.jpg', emoji: '💛' },
+        { word: 'Yak', img: 'https://upload.wikimedia.org/wikipedia/commons/thumb/7/76/Sarlyk_Yak2.jpg/500px-Sarlyk_Yak2.jpg', emoji: '🐂' }
       ],
       Z: [
-        { word: 'Zebra', img: 'https://images.unsplash.com/photo-1526095179574-86e545b384c5?w=200&h=200&fit=crop' },
-        { word: 'Zoo', img: 'https://images.unsplash.com/photo-1503918756811-975bd3397178?w=200&h=200&fit=crop' },
-        { word: 'Zipper', img: 'https://images.unsplash.com/photo-1558171813-4c088753af8f?w=200&h=200&fit=crop' }
+        { word: 'Zebra', img: 'https://upload.wikimedia.org/wikipedia/commons/thumb/9/96/Plains_Zebra_Equus_quagga_cropped.jpg/500px-Plains_Zebra_Equus_quagga_cropped.jpg', emoji: '🦓' },
+        { word: 'Zoo', img: 'https://upload.wikimedia.org/wikipedia/commons/thumb/1/13/Sea_Lion_and_Keeper_at_the_Welsh_Mountain_Zoo_-_geograph.org.uk_-_4684996.jpg/500px-Sea_Lion_and_Keeper_at_the_Welsh_Mountain_Zoo_-_geograph.org.uk_-_4684996.jpg', emoji: '🦒' },
+        { word: 'Zipper', img: 'https://upload.wikimedia.org/wikipedia/commons/thumb/a/a5/Coil_plastic_and_metal_zippers.jpg/500px-Coil_plastic_and_metal_zippers.jpg', emoji: '🤐' }
       ]
     };
 
-    // Chinese data - 3 words per pinyin initial with stock photos
-    const chineseData = {
+    // Chinese data - photo with emoji fallback
+const chineseData = {
       A: [
-        { char: '爱', pinyin: 'ài', meaning: 'love', img: 'https://images.unsplash.com/photo-1518199266791-5375a83190b7?w=200&h=200&fit=crop' },
-        { char: '阿姨', pinyin: 'āyí', meaning: 'auntie', img: 'https://images.unsplash.com/photo-1581579438747-104c53d7fbc4?w=200&h=200&fit=crop' },
-        { char: '矮', pinyin: 'ǎi', meaning: 'short', img: 'https://images.unsplash.com/photo-1503023345310-bd7c1de61c7d?w=200&h=200&fit=crop' }
+        { char: '爱', pinyin: 'ài', meaning: 'love', img: 'https://upload.wikimedia.org/wikipedia/commons/thumb/e/ec/Drawn_love_hearts.svg/500px-Drawn_love_hearts.svg.png', emoji: '❤️' },
+        { char: '阿姨', pinyin: 'āyí', meaning: 'auntie', img: null, emoji: '👩' },
+        { char: '矮', pinyin: 'ǎi', meaning: 'short', img: 'https://upload.wikimedia.org/wikipedia/commons/thumb/f/fa/Dwarf_by_BrokenMachine86.jpg/500px-Dwarf_by_BrokenMachine86.jpg', emoji: '📏' }
       ],
       B: [
-        { char: '宝宝', pinyin: 'bǎobao', meaning: 'baby', img: 'https://images.unsplash.com/photo-1519689680058-324335c77eba?w=200&h=200&fit=crop' },
-        { char: '爸爸', pinyin: 'bàba', meaning: 'daddy', img: 'https://images.unsplash.com/photo-1576766125535-b04e15fd0273?w=200&h=200&fit=crop' },
-        { char: '冰', pinyin: 'bīng', meaning: 'ice', img: 'https://images.unsplash.com/photo-1551524559-8af4e6624178?w=200&h=200&fit=crop' }
+        { char: '宝宝', pinyin: 'bǎobao', meaning: 'baby', img: 'https://upload.wikimedia.org/wikipedia/commons/2/2e/Baby.jpg', emoji: '👶' },
+        { char: '爸爸', pinyin: 'bàba', meaning: 'daddy', img: 'https://upload.wikimedia.org/wikipedia/commons/thumb/8/87/A_Man_and_his_child_in_Lobster_Boat.jpg/500px-A_Man_and_his_child_in_Lobster_Boat.jpg', emoji: '👨' },
+        { char: '冰', pinyin: 'bīng', meaning: 'ice', img: 'https://upload.wikimedia.org/wikipedia/commons/thumb/4/46/Ice_cube_Air_entrapment.JPG/500px-Ice_cube_Air_entrapment.JPG', emoji: '🧊' }
       ],
       C: [
-        { char: '草莓', pinyin: 'cǎoméi', meaning: 'strawberry', img: 'https://images.unsplash.com/photo-1464965911861-746a04b4bca6?w=200&h=200&fit=crop' },
-        { char: '车', pinyin: 'chē', meaning: 'car', img: 'https://images.unsplash.com/photo-1502877338535-766e1452684a?w=200&h=200&fit=crop' },
-        { char: '吃', pinyin: 'chī', meaning: 'eat', img: 'https://images.unsplash.com/photo-1504674900247-0877df9cc836?w=200&h=200&fit=crop' }
+        { char: '草莓', pinyin: 'cǎoméi', meaning: 'strawberry', img: 'https://upload.wikimedia.org/wikipedia/commons/thumb/d/da/Strawberry_is_a_fruit_instead_of_love_%286%29.jpg/500px-Strawberry_is_a_fruit_instead_of_love_%286%29.jpg', emoji: '🍓' },
+        { char: '车', pinyin: 'chē', meaning: 'car', img: 'https://upload.wikimedia.org/wikipedia/commons/thumb/1/12/1925_Ford_Model_T_touring.jpg/500px-1925_Ford_Model_T_touring.jpg', emoji: '🚗' },
+        { char: '吃', pinyin: 'chī', meaning: 'eat', img: null, emoji: '🍽️' }
       ],
       D: [
-        { char: '大象', pinyin: 'dàxiàng', meaning: 'elephant', img: 'https://images.unsplash.com/photo-1557050543-4d5f4e07ef46?w=200&h=200&fit=crop' },
-        { char: '灯', pinyin: 'dēng', meaning: 'lamp', img: 'https://images.unsplash.com/photo-1507473885765-e6ed057f782c?w=200&h=200&fit=crop' },
-        { char: '蛋', pinyin: 'dàn', meaning: 'egg', img: 'https://images.unsplash.com/photo-1582169296194-e4d644c48063?w=200&h=200&fit=crop' }
+        { char: '大象', pinyin: 'dàxiàng', meaning: 'elephant', img: 'https://upload.wikimedia.org/wikipedia/commons/thumb/3/37/African_Bush_Elephant.jpg/500px-African_Bush_Elephant.jpg', emoji: '🐘' },
+        { char: '灯', pinyin: 'dēng', meaning: 'lamp', img: 'https://upload.wikimedia.org/wikipedia/commons/a/a4/Tiffany_dragonfly_lamp_with_pigeon_sculptures.jpg', emoji: '💡' },
+        { char: '蛋', pinyin: 'dàn', meaning: 'egg', img: 'https://upload.wikimedia.org/wikipedia/commons/5/54/Adolphe_Millot_oeufs-fixed.jpg', emoji: '🥚' }
       ],
       E: [
-        { char: '鹅', pinyin: 'é', meaning: 'goose', img: 'https://images.unsplash.com/photo-1557431177-36141475c676?w=200&h=200&fit=crop' },
-        { char: '耳朵', pinyin: 'ěrduo', meaning: 'ear', img: 'https://images.unsplash.com/photo-1612349317150-e413f6a5b16d?w=200&h=200&fit=crop' },
-        { char: '饿', pinyin: 'è', meaning: 'hungry', img: 'https://images.unsplash.com/photo-1414235077428-338989a2e8c0?w=200&h=200&fit=crop' }
+        { char: '鹅', pinyin: 'é', meaning: 'goose', img: 'https://upload.wikimedia.org/wikipedia/commons/2/2d/Chinese_goose_-Kyoto%2C_Japan-two-8.jpg', emoji: '🪿' },
+        { char: '耳朵', pinyin: 'ěrduo', meaning: 'ear', img: 'https://upload.wikimedia.org/wikipedia/commons/c/ca/Gray904.png', emoji: '👂' },
+        { char: '饿', pinyin: 'è', meaning: 'hungry', img: 'https://upload.wikimedia.org/wikipedia/commons/6/6f/Hunger_and_satiety_signals.png', emoji: '😋' }
       ],
       F: [
-        { char: '飞机', pinyin: 'fēijī', meaning: 'airplane', img: 'https://images.unsplash.com/photo-1436491865332-7a61a109cc05?w=200&h=200&fit=crop' },
-        { char: '风', pinyin: 'fēng', meaning: 'wind', img: 'https://images.unsplash.com/photo-1505672678657-cc7037095e60?w=200&h=200&fit=crop' },
-        { char: '房子', pinyin: 'fángzi', meaning: 'house', img: 'https://images.unsplash.com/photo-1518780664697-55e3ad937233?w=200&h=200&fit=crop' }
+        { char: '飞机', pinyin: 'fēijī', meaning: 'airplane', img: 'https://upload.wikimedia.org/wikipedia/commons/thumb/3/3f/P-51_Mustang_edit1.jpg/500px-P-51_Mustang_edit1.jpg', emoji: '✈️' },
+        { char: '风', pinyin: 'fēng', meaning: 'wind', img: 'https://upload.wikimedia.org/wikipedia/commons/thumb/2/23/Global_tropical_cyclone_tracks-edit2.jpg/500px-Global_tropical_cyclone_tracks-edit2.jpg', emoji: '💨' },
+        { char: '房子', pinyin: 'fángzi', meaning: 'house', img: 'https://upload.wikimedia.org/wikipedia/commons/7/76/Zenkei1.jpg', emoji: '🏠' }
       ],
       G: [
-        { char: '狗', pinyin: 'gǒu', meaning: 'dog', img: 'https://images.unsplash.com/photo-1587300003388-59208cc962cb?w=200&h=200&fit=crop' },
-        { char: '哥哥', pinyin: 'gēge', meaning: 'older brother', img: 'https://images.unsplash.com/photo-1511367461989-f85a21fda167?w=200&h=200&fit=crop' },
-        { char: '果汁', pinyin: 'guǒzhī', meaning: 'juice', img: 'https://images.unsplash.com/photo-1621506289937-a8e4df240d0b?w=200&h=200&fit=crop' }
+        { char: '狗', pinyin: 'gǒu', meaning: 'dog', img: 'https://upload.wikimedia.org/wikipedia/commons/e/e3/Coat_types_3.jpg', emoji: '🐶' },
+        { char: '哥哥', pinyin: 'gēge', meaning: 'older brother', img: null, emoji: '👦' },
+        { char: '果汁', pinyin: 'guǒzhī', meaning: 'juice', img: 'https://upload.wikimedia.org/wikipedia/commons/c/c6/PikiWiki_Israel_56005_juice_for_breakfast.jpg', emoji: '🧃' }
       ],
       H: [
-        { char: '花', pinyin: 'huā', meaning: 'flower', img: 'https://images.unsplash.com/photo-1490750967868-88aa4486c946?w=200&h=200&fit=crop' },
-        { char: '火', pinyin: 'huǒ', meaning: 'fire', img: 'https://images.unsplash.com/photo-1475070929565-c985b496cb9f?w=200&h=200&fit=crop' },
-        { char: '海', pinyin: 'hǎi', meaning: 'sea', img: 'https://images.unsplash.com/photo-1507525428034-b723cf961d3e?w=200&h=200&fit=crop' }
+        { char: '花', pinyin: 'huā', meaning: 'flower', img: 'https://upload.wikimedia.org/wikipedia/commons/thumb/b/bf/Madeira-flowers_hg.jpg/500px-Madeira-flowers_hg.jpg', emoji: '🌸' },
+        { char: '火', pinyin: 'huǒ', meaning: 'fire', img: 'https://upload.wikimedia.org/wikipedia/commons/thumb/f/ff/Fire02.jpg/500px-Fire02.jpg', emoji: '🔥' },
+        { char: '海', pinyin: 'hǎi', meaning: 'sea', img: 'https://upload.wikimedia.org/wikipedia/commons/thumb/6/68/Porto_Covo_January_2014-10a.jpg/500px-Porto_Covo_January_2014-10a.jpg', emoji: '🌊' }
       ],
       I: [
-        { char: '一', pinyin: 'yī', meaning: 'one', img: 'https://images.unsplash.com/photo-1560472354-b33ff0c44a43?w=200&h=200&fit=crop' },
-        { char: '衣服', pinyin: 'yīfu', meaning: 'clothes', img: 'https://images.unsplash.com/photo-1489987707025-afc232f7ea0f?w=200&h=200&fit=crop' },
-        { char: '椅子', pinyin: 'yǐzi', meaning: 'chair', img: 'https://images.unsplash.com/photo-1506439773649-6e0eb8cfb237?w=200&h=200&fit=crop' }
+        { char: '一', pinyin: 'yī', meaning: 'one', img: null, emoji: '1️⃣' },
+        { char: '衣服', pinyin: 'yīfu', meaning: 'clothes', img: 'https://upload.wikimedia.org/wikipedia/commons/9/96/Clothes.jpg', emoji: '👕' },
+        { char: '椅子', pinyin: 'yǐzi', meaning: 'chair', img: null, emoji: '🪑' }
       ],
       J: [
-        { char: '鸡', pinyin: 'jī', meaning: 'chicken', img: 'https://images.unsplash.com/photo-1548550023-2bdb3c5beed7?w=200&h=200&fit=crop' },
-        { char: '姐姐', pinyin: 'jiějie', meaning: 'older sister', img: 'https://images.unsplash.com/photo-1609220136736-443140cffec6?w=200&h=200&fit=crop' },
-        { char: '脚', pinyin: 'jiǎo', meaning: 'foot', img: 'https://images.unsplash.com/photo-1515886657613-9f3515b0c78f?w=200&h=200&fit=crop' }
+        { char: '鸡', pinyin: 'jī', meaning: 'chicken', img: 'https://upload.wikimedia.org/wikipedia/commons/8/84/Male_and_female_chicken_sitting_together.jpg', emoji: '🐔' },
+        { char: '姐姐', pinyin: 'jiějie', meaning: 'older sister', img: 'https://upload.wikimedia.org/wikipedia/commons/e/ee/Jaclyn_Nesheiwat_with_sister.jpg', emoji: '👧' },
+        { char: '脚', pinyin: 'jiǎo', meaning: 'foot', img: 'https://upload.wikimedia.org/wikipedia/commons/9/93/Human_male_foot.jpg', emoji: '🦶' }
       ],
       K: [
-        { char: '哭', pinyin: 'kū', meaning: 'cry', img: 'https://images.unsplash.com/photo-1509281373149-e957c6296406?w=200&h=200&fit=crop' },
-        { char: '口', pinyin: 'kǒu', meaning: 'mouth', img: 'https://images.unsplash.com/photo-1588421357574-87938a86fa28?w=200&h=200&fit=crop' },
-        { char: '快', pinyin: 'kuài', meaning: 'fast', img: 'https://images.unsplash.com/photo-1461896836934- voices-of-a-distant-star?w=200&h=200&fit=crop' }
+        { char: '哭', pinyin: 'kū', meaning: 'cry', img: 'https://upload.wikimedia.org/wikipedia/commons/thumb/c/c0/Crying-girl.jpg/500px-Crying-girl.jpg', emoji: '😭' },
+        { char: '口', pinyin: 'kǒu', meaning: 'mouth', img: 'https://upload.wikimedia.org/wikipedia/commons/b/b0/Illu01_head_neck_zh.jpg', emoji: '👄' },
+        { char: '快', pinyin: 'kuài', meaning: 'fast', img: 'https://upload.wikimedia.org/wikipedia/commons/thumb/4/40/US_Navy_040501-N-1336S-037_The_U.S._Navy_sponsored_Chevy_Monte_Carlo_NASCAR_leads_a_pack_into_turn_four_at_California_Speedway.jpg/500px-US_Navy_040501-N-1336S-037_The_U.S._Navy_sponsored_Chevy_Monte_Carlo_NASCAR_leads_a_pack_into_turn_four_at_California_Speedway.jpg', emoji: '⚡' }
       ],
       L: [
-        { char: '老虎', pinyin: 'lǎohǔ', meaning: 'tiger', img: 'https://images.unsplash.com/photo-1561731216-c3a4d99437d5?w=200&h=200&fit=crop' },
-        { char: '蓝色', pinyin: 'lánsè', meaning: 'blue', img: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=200&h=200&fit=crop' },
-        { char: '梨', pinyin: 'lí', meaning: 'pear', img: 'https://images.unsplash.com/photo-1514756331096-242fdeb70d4a?w=200&h=200&fit=crop' }
+        { char: '老虎', pinyin: 'lǎohǔ', meaning: 'tiger', img: 'https://upload.wikimedia.org/wikipedia/commons/7/71/Panthera_tigris_tigris_in_Bandhavgarh_National_Park%2C_2006-05.jpg', emoji: '🐯' },
+        { char: '蓝色', pinyin: 'lánsè', meaning: 'blue', img: null, emoji: '🔵' },
+        { char: '梨', pinyin: 'lí', meaning: 'pear', img: 'https://upload.wikimedia.org/wikipedia/commons/thumb/c/cf/Pears.jpg/500px-Pears.jpg', emoji: '🍐' }
       ],
       M: [
-        { char: '猫', pinyin: 'māo', meaning: 'cat', img: 'https://images.unsplash.com/photo-1514888286974-6c03e2ca1dba?w=200&h=200&fit=crop' },
-        { char: '妈妈', pinyin: 'māma', meaning: 'mommy', img: 'https://images.unsplash.com/photo-1544005313-94ddf0286df2?w=200&h=200&fit=crop' },
-        { char: '米饭', pinyin: 'mǐfàn', meaning: 'rice', img: 'https://images.unsplash.com/photo-1516684732162-798a0062be99?w=200&h=200&fit=crop' }
+        { char: '猫', pinyin: 'māo', meaning: 'cat', img: 'https://upload.wikimedia.org/wikipedia/commons/7/74/Cat_August_2010-3.jpg', emoji: '🐱' },
+        { char: '妈妈', pinyin: 'māma', meaning: 'mommy', img: null, emoji: '👩' },
+        { char: '米饭', pinyin: 'mǐfàn', meaning: 'rice', img: 'https://upload.wikimedia.org/wikipedia/commons/thumb/d/d6/Meshi_001.jpg/500px-Meshi_001.jpg', emoji: '🍚' }
       ],
       N: [
-        { char: '鸟', pinyin: 'niǎo', meaning: 'bird', img: 'https://images.unsplash.com/photo-1444464666168-49d633b86797?w=200&h=200&fit=crop' },
-        { char: '牛', pinyin: 'niú', meaning: 'cow', img: 'https://images.unsplash.com/photo-1527153857715-3908f2bae5e8?w=200&h=200&fit=crop' },
-        { char: '奶奶', pinyin: 'nǎinai', meaning: 'grandma', img: 'https://images.unsplash.com/photo-1581579438747-104c53d7fbc4?w=200&h=200&fit=crop' }
+        { char: '鸟', pinyin: 'niǎo', meaning: 'bird', img: 'https://upload.wikimedia.org/wikipedia/commons/b/bf/Bird_Diversity_2013.png', emoji: '🐦' },
+        { char: '牛', pinyin: 'niú', meaning: 'cow', img: 'https://upload.wikimedia.org/wikipedia/commons/thumb/8/8c/Cow_%28Fleckvieh_breed%29_Oeschinensee_Slaunger_2009-07-07.jpg/500px-Cow_%28Fleckvieh_breed%29_Oeschinensee_Slaunger_2009-07-07.jpg', emoji: '🐄' },
+        { char: '奶奶', pinyin: 'nǎinai', meaning: 'grandma', img: 'https://upload.wikimedia.org/wikipedia/commons/a/a4/Grandparents_Wendy_Berry.jpg', emoji: '👵' }
       ],
       O: [
-        { char: '喔', pinyin: 'ō', meaning: 'oh!', img: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=200&h=200&fit=crop' },
-        { char: '藕', pinyin: 'ǒu', meaning: 'lotus root', img: 'https://images.unsplash.com/photo-1504674900247-0877df9cc836?w=200&h=200&fit=crop' },
-        { char: '欧洲', pinyin: 'ōuzhōu', meaning: 'Europe', img: 'https://images.unsplash.com/photo-1467269204594-9661b134dd2b?w=200&h=200&fit=crop' }
+        { char: '喔', pinyin: 'ō', meaning: 'oh!', img: null, emoji: '😮' },
+        { char: '藕', pinyin: 'ǒu', meaning: 'lotus root', img: 'https://upload.wikimedia.org/wikipedia/commons/thumb/2/27/Lotus_root.jpg/500px-Lotus_root.jpg', emoji: '🪴' },
+        { char: '欧洲', pinyin: 'ōuzhōu', meaning: 'Europe', img: 'https://upload.wikimedia.org/wikipedia/commons/thumb/4/44/Europe_orthographic_Caucasus_Urals_boundary_%28with_borders%29.svg/langzh-330px-Europe_orthographic_Caucasus_Urals_boundary_%28with_borders%29.svg.png', emoji: '🌍' }
       ],
       P: [
-        { char: '苹果', pinyin: 'píngguǒ', meaning: 'apple', img: 'https://images.unsplash.com/photo-1568702846914-96b305d2uj72?w=200&h=200&fit=crop' },
-        { char: '葡萄', pinyin: 'pútao', meaning: 'grape', img: 'https://images.unsplash.com/photo-1537640538966-79f369143f8f?w=200&h=200&fit=crop' },
-        { char: '跑', pinyin: 'pǎo', meaning: 'run', img: 'https://images.unsplash.com/photo-1461896836934-unk?w=200&h=200&fit=crop' }
+        { char: '苹果', pinyin: 'píngguǒ', meaning: 'apple', img: 'https://upload.wikimedia.org/wikipedia/commons/9/99/Apples_in_basket_2018_G2.jpg', emoji: '🍎' },
+        { char: '葡萄', pinyin: 'pútao', meaning: 'grape', img: 'https://upload.wikimedia.org/wikipedia/commons/thumb/e/e3/Close_up_grapes.jpg/500px-Close_up_grapes.jpg', emoji: '🍇' },
+        { char: '跑', pinyin: 'pǎo', meaning: 'run', img: null, emoji: '🏃' }
       ],
       Q: [
-        { char: '球', pinyin: 'qiú', meaning: 'ball', img: 'https://images.unsplash.com/photo-1553062407-98eeb64c6a62?w=200&h=200&fit=crop' },
-        { char: '汽车', pinyin: 'qìchē', meaning: 'car', img: 'https://images.unsplash.com/photo-1502877338535-766e1452684a?w=200&h=200&fit=crop' },
-        { char: '钱', pinyin: 'qián', meaning: 'money', img: 'https://images.unsplash.com/photo-1526304640581-d334cdbbf45e?w=200&h=200&fit=crop' }
+        { char: '球', pinyin: 'qiú', meaning: 'ball', img: null, emoji: '⚽' },
+        { char: '汽车', pinyin: 'qìchē', meaning: 'car', img: 'https://upload.wikimedia.org/wikipedia/commons/thumb/1/12/1925_Ford_Model_T_touring.jpg/500px-1925_Ford_Model_T_touring.jpg', emoji: '🚗' },
+        { char: '钱', pinyin: 'qián', meaning: 'money', img: 'https://upload.wikimedia.org/wikipedia/commons/6/65/Euro_coins_and_banknotes.jpg', emoji: '💰' }
       ],
       R: [
-        { char: '人', pinyin: 'rén', meaning: 'person', img: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=200&h=200&fit=crop' },
-        { char: '热', pinyin: 'rè', meaning: 'hot', img: 'https://images.unsplash.com/photo-1506905925346-21bda4d32df4?w=200&h=200&fit=crop' },
-        { char: '日', pinyin: 'rì', meaning: 'sun/day', img: 'https://images.unsplash.com/photo-1470252649378-9c29740c9fa8?w=200&h=200&fit=crop' }
+        { char: '人', pinyin: 'rén', meaning: 'person', img: 'https://upload.wikimedia.org/wikipedia/commons/thumb/8/82/Human_Body.jpg/500px-Human_Body.jpg', emoji: '🧍' },
+        { char: '热', pinyin: 'rè', meaning: 'hot', img: null, emoji: '🥵' },
+        { char: '日', pinyin: 'rì', meaning: 'sun/day', img: 'https://upload.wikimedia.org/wikipedia/commons/8/83/The_Sun_in_white_light.jpg', emoji: '☀️' }
       ],
       S: [
-        { char: '水', pinyin: 'shuǐ', meaning: 'water', img: 'https://images.unsplash.com/photo-1548839140-29a749e1cf4d?w=200&h=200&fit=crop' },
-        { char: '书', pinyin: 'shū', meaning: 'book', img: 'https://images.unsplash.com/photo-1544947950-fa07a98d237f?w=200&h=200&fit=crop' },
-        { char: '手', pinyin: 'shǒu', meaning: 'hand', img: 'https://images.unsplash.com/photo-1577760263018-1a8f6e3a6d2a?w=200&h=200&fit=crop' }
+        { char: '水', pinyin: 'shuǐ', meaning: 'water', img: null, emoji: '💧' },
+        { char: '书', pinyin: 'shū', meaning: 'book', img: 'https://upload.wikimedia.org/wikipedia/commons/2/23/Aufgeschlagenes_Buch_--_2020_--_4195-201.jpg', emoji: '📖' },
+        { char: '手', pinyin: 'shǒu', meaning: 'hand', img: 'https://upload.wikimedia.org/wikipedia/commons/thumb/4/40/Hand-Main.jpg/500px-Hand-Main.jpg', emoji: '✋' }
       ],
       T: [
-        { char: '兔子', pinyin: 'tùzi', meaning: 'rabbit', img: 'https://images.unsplash.com/photo-1585110396000-c9ffd4e4b308?w=200&h=200&fit=crop' },
-        { char: '太阳', pinyin: 'tàiyáng', meaning: 'sun', img: 'https://images.unsplash.com/photo-1506905925346-21bda4d32df4?w=200&h=200&fit=crop' },
-        { char: '糖', pinyin: 'táng', meaning: 'candy', img: 'https://images.unsplash.com/photo-1582058091505-f87a2e55a40f?w=200&h=200&fit=crop' }
+        { char: '兔子', pinyin: 'tùzi', meaning: 'rabbit', img: 'https://upload.wikimedia.org/wikipedia/commons/thumb/1/1f/Oryctolagus_cuniculus_Rcdo.jpg/500px-Oryctolagus_cuniculus_Rcdo.jpg', emoji: '🐰' },
+        { char: '太阳', pinyin: 'tàiyáng', meaning: 'sun', img: 'https://upload.wikimedia.org/wikipedia/commons/8/83/The_Sun_in_white_light.jpg', emoji: '☀️' },
+        { char: '糖', pinyin: 'táng', meaning: 'candy', img: 'https://upload.wikimedia.org/wikipedia/commons/thumb/d/da/Sugar_cubes_V1.jpg/500px-Sugar_cubes_V1.jpg', emoji: '🍬' }
       ],
       U: [
-        { char: '乌龟', pinyin: 'wūguī', meaning: 'turtle', img: 'https://images.unsplash.com/photo-1437622368342-7a3d73a34c8f?w=200&h=200&fit=crop' },
-        { char: '乌云', pinyin: 'wūyún', meaning: 'dark cloud', img: 'https://images.unsplash.com/photo-1534088568595-a066f410bcda?w=200&h=200&fit=crop' },
-        { char: '屋子', pinyin: 'wūzi', meaning: 'room', img: 'https://images.unsplash.com/photo-1502672260266-1c1ef2d93688?w=200&h=200&fit=crop' }
+        { char: '乌龟', pinyin: 'wūguī', meaning: 'turtle', img: 'https://upload.wikimedia.org/wikipedia/commons/a/a6/Haeckel_Chelonia.jpg', emoji: '🐢' },
+        { char: '乌云', pinyin: 'wūyún', meaning: 'dark cloud', img: 'https://upload.wikimedia.org/wikipedia/commons/7/73/CumulonimbusMexicoP1.jpg', emoji: '☁️' },
+        { char: '屋子', pinyin: 'wūzi', meaning: 'room', img: null, emoji: '🏠' }
       ],
       V: [
-        { char: '鱼', pinyin: 'yú', meaning: 'fish', img: 'https://images.unsplash.com/photo-1522069169874-c58ec4b76be5?w=200&h=200&fit=crop' },
-        { char: '雨', pinyin: 'yǔ', meaning: 'rain', img: 'https://images.unsplash.com/photo-1515694346937-94d85e41e6f0?w=200&h=200&fit=crop' },
-        { char: '羽毛', pinyin: 'yǔmáo', meaning: 'feather', img: 'https://images.unsplash.com/photo-1518199266791-5375a83190b7?w=200&h=200&fit=crop' }
+        { char: '鱼', pinyin: 'yú', meaning: 'fish', img: 'https://upload.wikimedia.org/wikipedia/commons/9/96/%E9%AF%B0%E9%AD%9A002.JPG', emoji: '🐟' },
+        { char: '雨', pinyin: 'yǔ', meaning: 'rain', img: 'https://upload.wikimedia.org/wikipedia/commons/thumb/8/8c/Rain_2.gif/500px-Rain_2.gif', emoji: '🌧️' },
+        { char: '羽毛', pinyin: 'yǔmáo', meaning: 'feather', img: 'https://upload.wikimedia.org/wikipedia/commons/thumb/e/e5/Feather05.jpg/500px-Feather05.jpg', emoji: '🪶' }
       ],
       W: [
-        { char: '王', pinyin: 'wáng', meaning: 'king', img: 'https://images.unsplash.com/photo-1578662996442-48f60103fc96?w=200&h=200&fit=crop' },
-        { char: '碗', pinyin: 'wǎn', meaning: 'bowl', img: 'https://images.unsplash.com/photo-1504754524776-8f4f37790ca0?w=200&h=200&fit=crop' },
-        { char: '袜子', pinyin: 'wàzi', meaning: 'socks', img: 'https://images.unsplash.com/photo-1586350977771-b3b0abd50c82?w=200&h=200&fit=crop' }
+        { char: '王', pinyin: 'wáng', meaning: 'king', img: null, emoji: '👑' },
+        { char: '碗', pinyin: 'wǎn', meaning: 'bowl', img: 'https://upload.wikimedia.org/wikipedia/commons/thumb/f/fa/Diaguita_bowl.jpg/500px-Diaguita_bowl.jpg', emoji: '🥣' },
+        { char: '袜子', pinyin: 'wàzi', meaning: 'socks', img: 'https://upload.wikimedia.org/wikipedia/commons/d/de/%E7%A9%BF%E7%99%BD%E8%88%B9%E8%A2%9C%E7%9A%84%E9%9D%92%E5%B0%91%E5%B9%B4.jpg', emoji: '🧦' }
       ],
       X: [
-        { char: '西瓜', pinyin: 'xīguā', meaning: 'watermelon', img: 'https://images.unsplash.com/photo-1587049352846-4a222e784d38?w=200&h=200&fit=crop' },
-        { char: '星星', pinyin: 'xīngxing', meaning: 'star', img: 'https://images.unsplash.com/photo-1419242902214-272b3f66ee7a?w=200&h=200&fit=crop' },
-        { char: '鞋子', pinyin: 'xiézi', meaning: 'shoes', img: 'https://images.unsplash.com/photo-1542291026-7eec264c27ff?w=200&h=200&fit=crop' }
+        { char: '西瓜', pinyin: 'xīguā', meaning: 'watermelon', img: 'https://upload.wikimedia.org/wikipedia/commons/thumb/5/57/Watermelon-garden.jpg/500px-Watermelon-garden.jpg', emoji: '🍉' },
+        { char: '星星', pinyin: 'xīngxing', meaning: 'star', img: 'https://upload.wikimedia.org/wikipedia/commons/6/62/Starsinthesky.jpg', emoji: '⭐' },
+        { char: '鞋子', pinyin: 'xiézi', meaning: 'shoes', img: 'https://upload.wikimedia.org/wikipedia/commons/thumb/1/14/Pair_of_shoes_of_one_little_guest_of_20_years_Wikimedia_CH_event.jpg/500px-Pair_of_shoes_of_one_little_guest_of_20_years_Wikimedia_CH_event.jpg', emoji: '👟' }
       ],
       Y: [
-        { char: '月亮', pinyin: 'yuèliang', meaning: 'moon', img: 'https://images.unsplash.com/photo-1532693322450-2cb5c511067d?w=200&h=200&fit=crop' },
-        { char: '眼睛', pinyin: 'yǎnjing', meaning: 'eye', img: 'https://images.unsplash.com/photo-1494869042583-f6c911f04b4c?w=200&h=200&fit=crop' },
-        { char: '鸭子', pinyin: 'yāzi', meaning: 'duck', img: 'https://images.unsplash.com/photo-1459682687441-7761439a709d?w=200&h=200&fit=crop' }
+        { char: '月亮', pinyin: 'yuèliang', meaning: 'moon', img: 'https://upload.wikimedia.org/wikipedia/commons/thumb/d/dd/Full_Moon_Luc_Viatour.jpg/500px-Full_Moon_Luc_Viatour.jpg', emoji: '🌙' },
+        { char: '眼睛', pinyin: 'yǎnjing', meaning: 'eye', img: null, emoji: '👁️' },
+        { char: '鸭子', pinyin: 'yāzi', meaning: 'duck', img: 'https://upload.wikimedia.org/wikipedia/commons/5/5c/Ruddy.shelduck.arp.2.750pix.jpg', emoji: '🦆' }
       ],
       Z: [
-        { char: '猪', pinyin: 'zhū', meaning: 'pig', img: 'https://images.unsplash.com/photo-1516467508483-a7212febe31a?w=200&h=200&fit=crop' },
-        { char: '桌子', pinyin: 'zhuōzi', meaning: 'table', img: 'https://images.unsplash.com/photo-1530018607912-eff2daa1bac4?w=200&h=200&fit=crop' },
-        { char: '纸', pinyin: 'zhǐ', meaning: 'paper', img: 'https://images.unsplash.com/photo-1558618666-fcd25c85cd64?w=200&h=200&fit=crop' }
+        { char: '猪', pinyin: 'zhū', meaning: 'pig', img: 'https://upload.wikimedia.org/wikipedia/commons/5/59/Sow_with_piglet.jpg', emoji: '🐷' },
+        { char: '桌子', pinyin: 'zhuōzi', meaning: 'table', img: 'https://upload.wikimedia.org/wikipedia/commons/thumb/1/1f/Folding_Picnic_Table_2.jpg/500px-Folding_Picnic_Table_2.jpg', emoji: '🪑' },
+        { char: '纸', pinyin: 'zhǐ', meaning: 'paper', img: 'https://upload.wikimedia.org/wikipedia/commons/5/58/%E7%B4%99%E5%BC%B5.jpg', emoji: '📄' }
       ]
+    };
+
+    // Number data - press 0-9 for counting practice
+    const numberData = {
+      '0': { word: 'Zero', emoji: '⚪', count: 0, color: '#95A5A6' },
+      '1': { word: 'One', emoji: '⭐', count: 1, color: '#E74C3C' },
+      '2': { word: 'Two', emoji: '🐶', count: 2, color: '#E67E22' },
+      '3': { word: 'Three', emoji: '🐱', count: 3, color: '#F1C40F' },
+      '4': { word: 'Four', emoji: '🍎', count: 4, color: '#2ECC71' },
+      '5': { word: 'Five', emoji: '🌸', count: 5, color: '#1ABC9C' },
+      '6': { word: 'Six', emoji: '🐝', count: 6, color: '#3498DB' },
+      '7': { word: 'Seven', emoji: '🦋', count: 7, color: '#9B59B6' },
+      '8': { word: 'Eight', emoji: '🐠', count: 8, color: '#E91E63' },
+      '9': { word: 'Nine', emoji: '🍓', count: 9, color: '#FF5722' }
+    };
+    // Chinese number words
+    const chineseNumberData = {
+      '0': { char: '零', pinyin: 'líng', meaning: 'zero' },
+      '1': { char: '一', pinyin: 'yī', meaning: 'one' },
+      '2': { char: '二', pinyin: 'èr', meaning: 'two' },
+      '3': { char: '三', pinyin: 'sān', meaning: 'three' },
+      '4': { char: '四', pinyin: 'sì', meaning: 'four' },
+      '5': { char: '五', pinyin: 'wǔ', meaning: 'five' },
+      '6': { char: '六', pinyin: 'liù', meaning: 'six' },
+      '7': { char: '七', pinyin: 'qī', meaning: 'seven' },
+      '8': { char: '八', pinyin: 'bā', meaning: 'eight' },
+      '9': { char: '九', pinyin: 'jiǔ', meaning: 'nine' }
     };
 
     // Track current word index for each letter
@@ -607,6 +730,14 @@
     const wordEl = document.getElementById('word');
     const toggleBtn = document.getElementById('toggleLang');
     const synth = window.speechSynthesis;
+
+    // If a Wikipedia photo fails to load, swap in the emoji fallback
+    window.imgFail = function(el) {
+      const span = document.createElement('span');
+      span.className = 'word-emoji';
+      span.textContent = el.dataset.emoji || '❓';
+      if (el.parentNode) el.parentNode.replaceChild(span, el);
+    };
 
     let language = 'english'; // 'english' or 'chinese'
     let englishVoice = null;
@@ -651,6 +782,71 @@
       setTimeout(() => { busy = false; }, delay);
     }
 
+    // Borrow English photos for Chinese homonyms that don't have a working photo yet.
+    // Maps Chinese char -> English word whose photo to reuse.
+    const chinesePhotoBorrow = {
+      '苹果': 'Apple',
+      '球': 'Ball',
+      '蛋': 'Egg',
+      '鹅': 'Duck',
+      '猫': 'Cat',
+      '鸟': 'Owl',
+      '王': 'Queen',
+      '眼睛': 'Eye',
+      '屋子': 'House',
+      '热': 'Sun',
+    };
+    // Apply borrowing: any Chinese entry with img=null and a borrow target gets that target's img
+    (function applyPhotoBorrow() {
+      // Build English word → img lookup
+      const enImg = {};
+      for (const letter in englishData) {
+        for (const item of englishData[letter]) {
+          if (item.img) enImg[item.word] = item.img;
+        }
+      }
+      for (const letter in chineseData) {
+        for (const item of chineseData[letter]) {
+          if (!item.img && chinesePhotoBorrow[item.char] && enImg[chinesePhotoBorrow[item.char]]) {
+            item.img = enImg[chinesePhotoBorrow[item.char]];
+          }
+        }
+      }
+    })();
+
+    // Preload all photos in the background after first paint.
+    // Browsers cache them, so subsequent display is instant.
+    function preloadPhotos() {
+      const urls = new Set();
+      for (const letter in englishData) {
+        for (const item of englishData[letter]) {
+          if (item.img) urls.add(item.img);
+        }
+      }
+      for (const letter in chineseData) {
+        for (const item of chineseData[letter]) {
+          if (item.img) urls.add(item.img);
+        }
+      }
+      // Stagger requests to avoid blasting the network
+      let i = 0;
+      const arr = Array.from(urls);
+      function next() {
+        if (i >= arr.length) return;
+        const img = new Image();
+        img.src = arr[i++];
+        // Don't wait for load; just kick off N at a time.
+        if (i < arr.length) setTimeout(next, 30);
+      }
+      // Start a few parallel chains
+      for (let p = 0; p < 4; p++) setTimeout(next, p * 50);
+    }
+    if ('requestIdleCallback' in window) {
+      requestIdleCallback(preloadPhotos, { timeout: 2000 });
+    } else {
+      setTimeout(preloadPhotos, 800);
+    }
+
     function showLetter(key) {
       if (busy) return;
       busy = true;
@@ -673,10 +869,14 @@
       // Update letter display
       letterEl.className = 'letter-display visible bg-' + key;
 
+      const visualHtml = info.img
+        ? '<img class="word-img" src="' + info.img + '" alt="' + (info.word || info.meaning || '') + '" data-emoji="' + info.emoji + '" onerror="window.imgFail(this)">'
+        : '<span class="word-emoji">' + info.emoji + '</span>';
+
       if (language === 'english') {
-        letterEl.innerHTML = '<span class="letter-only">' + key + '</span><img class="word-img" src="' + info.img + '" alt="' + info.word + '" onerror="this.style.display=\'none\'">';
+        letterEl.innerHTML = '<span class="letter-only">' + key + '<span class="lower">' + key.toLowerCase() + '</span></span>' + visualHtml;
       } else {
-        letterEl.innerHTML = '<span class="chinese-char">' + info.char + '</span><img class="word-img" src="' + info.img + '" alt="' + info.meaning + '" onerror="this.style.display=\'none\'">';
+        letterEl.innerHTML = '<span class="chinese-char">' + info.char + '</span>' + visualHtml;
       }
 
       // Trigger pop animation
@@ -775,19 +975,118 @@
     // Listen for ANY keypress
     const allLetters = Object.keys(englishData);
 
+    function showNumber(digit) {
+      if (busy) return;
+      busy = true;
+
+      const info = numberData[digit];
+      if (!info) { busy = false; return; }
+
+      prompt.style.display = 'none';
+
+      // Use the digit's unique color (override letter bg classes)
+      letterEl.className = 'letter-display visible';
+      letterEl.style.background = info.color;
+
+      // Build the count emoji row (n copies of the emoji)
+      let countHtml = '';
+      if (info.count > 0) {
+        countHtml = '<div class="count-emoji">' + info.emoji.repeat(info.count) + '</div>';
+      } else {
+        countHtml = '<div class="count-emoji" style="opacity:0.6;font-size:80px">' + info.emoji + '</div>';
+      }
+
+      if (language === 'english') {
+        letterEl.innerHTML = '<span class="letter-only">' + digit + '</span>' + countHtml;
+      } else {
+        const cn = chineseNumberData[digit];
+        letterEl.innerHTML = '<span class="chinese-char">' + cn.char + '</span>' + countHtml;
+      }
+
+      letterEl.classList.remove('pop');
+      void letterEl.offsetWidth;
+      letterEl.classList.add('pop');
+
+      if (language === 'english') {
+        wordEl.innerHTML = info.word;
+      } else {
+        const cn = chineseNumberData[digit];
+        wordEl.innerHTML = cn.pinyin + '<br><span class="pinyin">' + cn.meaning + '</span>';
+      }
+      wordEl.classList.add('visible');
+
+      // Particles
+      const rect = letterEl.getBoundingClientRect();
+      const cx = rect.left + rect.width / 2;
+      const cy = rect.top + rect.height / 2;
+      for (let i = 0; i < 8; i++) {
+        const p = document.createElement('div');
+        p.className = 'particle';
+        p.textContent = particles[Math.floor(Math.random() * particles.length)];
+        p.style.left = cx + 'px';
+        p.style.top = cy + 'px';
+        const angle = (Math.PI * 2 * i) / 8;
+        p.style.setProperty('--x', Math.cos(angle) * 120 + 'px');
+        p.style.setProperty('--y', Math.sin(angle) * 120 - 40 + 'px');
+        document.body.appendChild(p);
+        setTimeout(() => p.remove(), 800);
+      }
+
+      // Speech: announce the number via TTS
+      synth.cancel();
+      const utter = new SpeechSynthesisUtterance(
+        language === 'english' ? info.word : chineseNumberData[digit].char
+      );
+      if (language === 'english' && englishVoice) utter.voice = englishVoice;
+      if (language === 'chinese' && chineseVoice) utter.voice = chineseVoice;
+      utter.lang = language === 'english' ? 'en-US' : 'zh-CN';
+      utter.rate = 0.9;
+      utter.pitch = 1.05;
+      utter.onend = () => unlockAfterDelay(400);
+      synth.speak(utter);
+    }
+
     document.addEventListener('keydown', function(e) {
       if (e.repeat) return;
+      // Don't intercept keys when the recording modal is open
+      if (recordModal && recordModal.classList.contains('visible')) return;
       e.preventDefault();
 
-      let key = e.key.toUpperCase();
+      const k = e.key;
+
+      // Digit 0-9 → counting mode
+      if (/^[0-9]$/.test(k)) {
+        showNumber(k);
+        showControls();
+        return;
+      }
+
+      let key = k.toUpperCase();
 
       // If it's not a letter, pick a random one
       if (!englishData[key]) {
         key = allLetters[Math.floor(Math.random() * allLetters.length)];
       }
 
+      // Reset any number-mode inline background
+      letterEl.style.background = '';
+
       showLetter(key);
+      showControls();
     });
+
+    // Auto-hide top-right buttons so toddlers don't accidentally tap them.
+    // Buttons fade out 4s after the last keypress; mouse movement brings them back.
+    let hideTimer = null;
+    function showControls() {
+      document.body.classList.remove('hide-controls');
+      if (hideTimer) clearTimeout(hideTimer);
+      hideTimer = setTimeout(() => {
+        document.body.classList.add('hide-controls');
+      }, 4000);
+    }
+    document.addEventListener('mousemove', showControls);
+    document.addEventListener('touchstart', showControls);
 
     console.log('Letter Sounds app loaded! Press any key. Toggle language in top-right.');
 
@@ -846,7 +1145,7 @@
     const recordModeBtn = document.getElementById('recordModeBtn');
     const closeModal = document.getElementById('closeModal');
     const modalLetter = document.getElementById('modalLetter');
-    const modalImg = document.getElementById('modalImg');
+    const modalEmoji = document.getElementById('modalEmoji');
     const modalPhrase = document.getElementById('modalPhrase');
     const modalRecordBtn = document.getElementById('modalRecordBtn');
     const modalPrev = document.getElementById('modalPrev');
@@ -873,7 +1172,13 @@
     function updateModalDisplay() {
       const item = modalItems[modalIndex];
       modalLetter.textContent = item.letter;
-      modalImg.src = item.img;
+
+      // Show photo if available, fallback to emoji
+      if (item.img) {
+        modalEmoji.innerHTML = `<img src="${item.img}" alt="${item.word || item.meaning || ''}" style="width:120px;height:120px;border-radius:16px;object-fit:cover" onerror="this.parentNode.textContent='${item.emoji}'">`;
+      } else {
+        modalEmoji.textContent = item.emoji;
+      }
 
       if (language === 'english') {
         modalPhrase.textContent = `"${item.letter} is for ${item.word}"`;
@@ -975,6 +1280,86 @@
       if (modalIndex < modalItems.length - 1) {
         modalIndex++;
         updateModalDisplay();
+      }
+    });
+
+    // ==================== Export to Site ====================
+    // Bundles all IndexedDB recordings into a zip with the folder structure
+    // the deployed site expects (audio/english/a1.webm etc.). User unzips
+    // into the project's audio/ folder, commits, pushes — recordings ship
+    // with the site for everyone.
+    const exportBtn = document.getElementById('exportBtn');
+    const exportStatus = document.getElementById('exportStatus');
+
+    async function getAllRecordings() {
+      return new Promise((resolve, reject) => {
+        if (!db) return resolve({});
+        const tx = db.transaction(STORE_NAME, 'readonly');
+        const store = tx.objectStore(STORE_NAME);
+        const req = store.openCursor();
+        const out = {};
+        req.onsuccess = (e) => {
+          const cursor = e.target.result;
+          if (cursor) {
+            out[cursor.key] = cursor.value;
+            cursor.continue();
+          } else {
+            resolve(out);
+          }
+        };
+        req.onerror = () => reject(req.error);
+      });
+    }
+
+    exportBtn.addEventListener('click', async () => {
+      exportBtn.disabled = true;
+      exportStatus.textContent = 'Bundling…';
+      try {
+        const recs = await getAllRecordings();
+        const keys = Object.keys(recs);
+        if (keys.length === 0) {
+          exportStatus.innerHTML = 'No recordings yet — record at least one, then try again.';
+          exportBtn.disabled = false;
+          return;
+        }
+
+        if (typeof JSZip === 'undefined') {
+          exportStatus.innerHTML = 'Zip library failed to load. Check your network.';
+          exportBtn.disabled = false;
+          return;
+        }
+
+        const zip = new JSZip();
+        const audio = zip.folder('audio');
+        let enCount = 0, zhCount = 0;
+        for (const [key, blob] of Object.entries(recs)) {
+          // key format: "english_a1" or "chinese_b2"
+          const m = key.match(/^(english|chinese)_(.+)$/);
+          if (!m) continue;
+          const lang = m[1];
+          const fileName = m[2] + '.webm';
+          audio.folder(lang).file(fileName, blob);
+          if (lang === 'english') enCount++; else zhCount++;
+        }
+
+        const blob = await zip.generateAsync({ type: 'blob' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = 'letter-sounds-audio.zip';
+        a.click();
+        URL.revokeObjectURL(url);
+
+        exportStatus.innerHTML =
+          `Got ${enCount + zhCount} recordings (${enCount} EN, ${zhCount} ZH). Now:<br>` +
+          `1. Unzip into the project root (creates <code>audio/english/</code> + <code>audio/chinese/</code>)<br>` +
+          `2. <code>git add audio &amp;&amp; git commit -m "recordings" &amp;&amp; git push</code><br>` +
+          `Vercel will redeploy and your voice plays for everyone.`;
+      } catch (err) {
+        exportStatus.textContent = 'Error: ' + err.message;
+        console.error(err);
+      } finally {
+        exportBtn.disabled = false;
       }
     });
 
